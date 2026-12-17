@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Telegram chat archive",
-    "description": "Stage 1 skeleton: adds a Telegram archive settings section. Import and search arrive in later versions; this version stores no data and makes no network requests.",
+    "description": "Imports Telegram Desktop JSON exports into a local SQLite + LanceDB archive, embeds messages with an OpenAI-compatible API, and searches semantically, by keywords and literally. Adds a Telegram archive settings section with import progress, chat management, index repair and embedding settings.",
     "detail": "docs/DETAIL.md"
   }
 }

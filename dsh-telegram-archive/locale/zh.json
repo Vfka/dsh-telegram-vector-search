@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Telegram 聊天存档",
-    "description": "阶段 1 骨架：添加 Telegram 存档设置分区。导入和搜索将在后续版本中加入；此版本不保存数据，也不访问网络。",
+    "description": "将 Telegram Desktop JSON 导出导入本地 SQLite + LanceDB 存档，通过 OpenAI 兼容 API 生成嵌入，并支持语义、关键词和精确检索。提供 Telegram 存档设置分区：导入进度、聊天管理、索引修复和嵌入设置。",
     "detail": "docs/DETAIL.zh.md"
   }
 }

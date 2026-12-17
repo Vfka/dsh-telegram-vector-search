@@ -70,6 +70,8 @@
   паттерн `@deepseek-ai/dsh-client-file-upload` (`/api/session/uploadFileBinary`), аутентифицирован.
   В `dsh-client-connection` (ConnectionFetchRoute): путь **exact** (без `:param`), методы только
   `GET`/`HEAD`/`POST` (нет `DELETE`/`PUT`), `requestBody` — `buffered` или `streaming`.
+- В процессе `dsh web` `DSH_PROFILE_DIR` может отсутствовать; профиль доступен как
+  `ctx.profileContext.dir` (использовать его для `resolveDbPath`/`resolveTempDir`/`resolveLanceDir`).
 - Инструменты: `ctx.tools.register(defineTool({...}))`, `defineTool` из `@deepseek-ai/dsh-tools`
   (peer-зависимость из хоста, версия 0.3.0-rc.1).
 - Конфиг плагина: `export const Config` (zod) + `ctx.configEditor`/`configEditor.edit`;

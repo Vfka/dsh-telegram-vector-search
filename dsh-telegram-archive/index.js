@@ -9,9 +9,12 @@
  */
 import z from '@deepseek-ai/schemastery'
 import { DEFAULT_QUERY_INSTRUCTION } from './lib/embed.js'
+import { createRoutes } from './lib/routes.js'
+import { TelegramArchiveService } from './lib/service.js'
 
 /** Cordis function-plugin name. */
 export const name = 'telegram-chat-archive'
+export const inject = ['connection']
 
 /**
  * Configuration accepted by the bundle row. Defaults match PLAN.md; empty
@@ -34,16 +37,16 @@ export const Config = z.object({
     refineFactor: z.number().default(5),
   }).default({}),
   embedding: z.object({
-    baseUrl: z.string().default('https://openrouter.ai/api/v1'),
-    model: z.string().default('qwen/qwen3-embedding-8b'),
-    dimensions: z.number().default(1024),
-    queryInstruction: z.string().default(DEFAULT_QUERY_INSTRUCTION),
-    batchSize: z.number().default(64),
-    maxTokensPerRequest: z.number().default(300000),
+    baseUrl: z.string().default('https://openrouter.ai/api/v1').volatile(),
+    model: z.string().default('qwen/qwen3-embedding-8b').volatile(),
+    dimensions: z.number().default(1024).volatile(),
+    queryInstruction: z.string().default(DEFAULT_QUERY_INSTRUCTION).volatile(),
+    batchSize: z.number().default(64).volatile(),
+    maxTokensPerRequest: z.number().default(300000).volatile(),
     messageBatchSize: z.number().default(500),
-    pricePerMillionTokens: z.number().default(0.01),
-    maxRetries: z.number().default(3),
-    timeoutMs: z.number().default(30000),
+    pricePerMillionTokens: z.number().default(0.01).volatile(),
+    maxRetries: z.number().default(3).volatile(),
+    timeoutMs: z.number().default(30000).volatile(),
   }).default({}),
   import: z.object({
     maxFileBytes: z.number().default(1.5 * 1024 * 1024 * 1024),
@@ -76,8 +79,15 @@ export const Config = z.object({
  * @param {object} config validated row configuration (see {@link Config}).
  */
 export function apply(ctx, config) {
-  // Keep the code path observable to the composition without allocating
-  // resources; no listener or connection exists at this stage.
-  void ctx
-  void config
+  const service = new TelegramArchiveService({ ctx, config })
+  for (const route of createRoutes(service)) {
+    ctx.effect(
+      () => ctx.connection.fetch.register(route),
+      `telegram-chat-archive: ${route.path}`,
+    )
+  }
+  ctx.effect(
+    () => () => service.dispose(),
+    'telegram-chat-archive: dispose',
+  )
 }
