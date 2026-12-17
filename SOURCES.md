@@ -26,6 +26,30 @@
 - [LanceDB vs Chroma vs SQLite-vec (бенчмарк)](https://kanopylabs.com/blog/lancedb-vs-chroma-vs-sqlite-vec)
 - [Best Embedded Vector Databases](https://aloa.co/ai/comparisons/vector-database-comparison/best-embedded-vector-databases)
 
+### LanceDB 0.42.1 и эмбеддинги (проверено по докам 2026-12-18, см. docs/lancedb-embedding-research.md)
+
+- Векторный индекс: ≤100K строк — обычно не нужен, brute-force быстр; строить ~от 1M строк либо
+  когда важна латентность. Порог для нас — адаптивный (`indexMinRows`), не «всегда IVF_PQ».
+- Embedded: после дозаписи — `table.optimize()` (compaction + cleanup + обновление индексов);
+  новые строки и так находятся flat-сканом, `fastSearch()` их пропускает (не использовать).
+- `refineFactor(n)` переранжирует кандидатов по полным векторам и пересчитывает `_distance`;
+  это **множитель к `limit`** (кандидатов = `limit × n`), а не число кандидатов; заменяет
+  ручной re-rank косинусом в JS и позволяет не возвращать `vector` в `select`.
+- IVF_PQ на <256 строках в 0.42.1 успешно создаётся, но индексирует 0 строк
+  (`numIndexedRows=0`); эффективный порог = `max(indexMinRows, 256)`.
+- В 0.42.1 встречается `Retryable commit conflict ... Please retry` при гонке rewrite
+  (`add`/`delete`/`optimize`) с `CreateIndex`; обёрнуто в повтор операций. Старый handle
+  таблицы после drop/create индекса нельзя использовать для `optimize` — переоткрывать.
+- `mergeInsert` в пустую индексированную таблицу стирает индексы (issue #2661) — не создавать
+  индекс на пустой таблице, проверять `listIndices()` после массовых операций.
+- OpenAI embeddings: ≤2048 входов и ≤300K токенов на запрос, ≤8192 токенов на вход, пустой
+  вход запрещён; `dimensions` сокращает вектор (3-small 1536 → 512/1024); `3-small` $0.02/M,
+  `3-large` $0.13/M, MTEB 62.3/64.6.
+- Contextual Retrieval (Anthropic): префикс контекста перед эмбеддингом чанка снижает промахи
+  на 35% (эмбеддинги), 49% (+BM25), 67% (+reranker) на их данных; у нас — только после замера
+  на golden-выборке. Хранить `embed_text` отдельно от `display_text`.
+- Документация LanceDB: https://docs.lancedb.com/oss/v0-42-1/ (в .md-форме — удобно для агента).
+
 ## DSH (проверено на установке 0.3.0-rc.1)
 
 - `cordis_inspect` Runtime.getVersion → `0.3.0-rc.1`; профиль web, `$DSH_PROFILE_DIR=/data/profiles/web`.

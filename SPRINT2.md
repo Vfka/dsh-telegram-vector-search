@@ -158,3 +158,22 @@ Smoke на реальном `samples/sheregesh-questions-small.json`:
    и не теряет ранее закоммиченные батчи; это проверено отдельным тестом.
 4. Полный форумный экспорт с разделением на отдельные чаты-топики остаётся вне
    скоупа; в одном чате топики разбираются по сообщениям (тест на 5000/6000).
+
+## Ревью после завершения (2026-12-18, по итогам исследования LanceDB)
+
+Sprint 2 не переделывается: чанкер уже даёт детерминированные `start_char`/`end_char`
+(UTF-16 code units, `text.slice` = текст чанка), а `chunk_count` хранится в `messages`.
+Следствия, которые переносятся в Sprint 3 (без правок S2-кода, кроме миграции схемы):
+
+- **Текст чанка в LanceDB не дублируется** — он восстанавливается из SQLite по offsets.
+  В Lance-строке остаются `tg_id`, `chunk_index`, `start_char`, `end_char`,
+  `embed_text_hash`, `vector`.
+- **`chunker_version`**: чанкер и контекстный префикс `embed_text` версионируются; смена
+  версии → перечанковка и переэмбеддинг. Поля `chats.chunker_version`,
+  `meta.chunker_version`, `meta.embed_context_version`, а также `import_runs.tokens`/
+  `cost_usd` добавляются миграцией **schema v2 в Sprint 3**.
+- **Контекстный префикс** (`chunk.context`: none/chat/topic-author/…) — плановое
+  продолжение чанкинга: `display_text` для показа/FTS5 остаётся исходным, `embed_text`
+  = префикс + текст. По умолчанию `none`, включение — только после golden-замера.
+- **Один писатель и `optimize()`**: импорт/переэмбеддинг/rebuild/delete в LanceDB идут
+  последовательно; после записи вызывается `table.optimize()`. В Sprint 2 LanceDB ещё нет.

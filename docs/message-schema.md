@@ -181,6 +181,7 @@ CREATE TABLE messages (
   date INTEGER NOT NULL,              -- из date_unixtime
   author TEXT, author_id TEXT,        -- from/actor/author и from_id/actor_id
   text TEXT,                          -- нормализованный текст
+  text_lc TEXT,                       -- text.toLowerCase() (JS) для exact-подстроки
   has_media INTEGER NOT NULL DEFAULT 0,
   media_type TEXT,
   reply_to_msg_id INTEGER,            -- реальный ответ; NULL для привязки к топику
@@ -212,8 +213,13 @@ CREATE TABLE import_runs (
   error TEXT, summary TEXT
 );
 
-CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT); -- schema_version = 1
+CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT); -- schema_version = 1 (v2 — Sprint 3)
 ```
+
+> **Плановые поля Sprint 3 (миграция schema v2, см. SPRINT3.md):**
+> `chats.chunker_version`, `import_runs.tokens`, `import_runs.cost_usd`,
+> `messages.text_lc` (+бэкфилл), `meta.chunker_version`, `meta.embed_context_version`.
+> В коде после Sprint 2 — schema v1; поля добавляются миграцией в Sprint 3.
 
 ### 4.2. Соответствие JSON → SQLite
 
@@ -236,13 +242,25 @@ CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT); -- schema_version = 1
 ### 4.3. LanceDB (векторный индекс)
 
 Отдельная таблица на чат — `chunks_<chatId>`:
-`{ tg_id, chunk_index, start_char, end_char, text, vector: [1536] }`, индекс IVF_PQ,
-cosine. Векторы хранятся **только** в LanceDB; SQLite их не дублирует. Чанки
-детерминированно выводятся из `messages.text`.
+`{ tg_id, chunk_index, start_char, end_char, embed_text_hash, date, has_media,
+topic_id, author, author_id, vector: [dim] }`.
+Текст чанка в LanceDB **не хранится** — он восстанавливается из
+`messages.text.slice(start_char, end_char)`; `embed_text_hash` — SHA-256 от текста,
+который ушёл в модель (с контекстным префиксом, если он включён). Векторы хранятся
+**только** в LanceDB; SQLite их не дублирует. Чанки детерминированно выводятся из
+`messages.text`.
 
-Поиск: `nearestTo` с oversample ~200 кандидатов → точный re-rank косинусом по полю
-`vector`, которое LanceDB возвращает для каждого кандидата (≈200 векторов ≈1,2 МБ) →
-агрегация чанков до сообщений → контекст из SQLite.
+Индекс IVF_PQ/cosine строится **адаптивно**: только при числе чанков чата
+≥ `lance.indexMinRows` (старт 100 000) или явном включении; ниже порога — точный скан.
+После записи вызывается `table.optimize()`; `fastSearch()` не используется.
+
+Поиск: `nearestTo` с oversample ~200 кандидатов + `refineFactor` (LanceDB пересчитывает
+`_distance` по полным векторам), поле `vector` не выбирается → агрегация чанков до
+сообщений → контекст из SQLite.
+
+Поиск — четыре слоя: semantic (LanceDB), keyword (FTS5 BM25), exact (FTS5 phrase +
+`instr` по `text_lc`), structured-фильтры (префильтр `where()` в LanceDB по скалярным
+колонкам-дублям). Режим `hybrid` по умолчанию объединяет списки по рангам (RRF).
 
 Пересборка: если таблица LanceDB цела — пересоздание индекса по её векторам без API;
 если таблица потеряна — переэмбеддинг текстов из SQLite (вызовы API). Поиск в обход

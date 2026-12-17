@@ -7,7 +7,7 @@ import {
   SCHEMA_VERSION, closeDatabase, getSchemaVersion, migrateDatabase, openDatabase, resolveDbPath, transaction,
 } from '../dsh-telegram-archive/lib/db.js'
 
-test('openDatabase creates schema v1 and reopens idempotently', () => {
+test('openDatabase creates the current schema version and reopens idempotently', () => {
   const dir = mkdtempSync(join(tmpdir(), 'tg-archive-db-'))
   const path = join(dir, 'archive.sqlite')
   try {

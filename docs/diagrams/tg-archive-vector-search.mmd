@@ -1,18 +1,24 @@
 flowchart TB
   subgraph IDX["ИНДЕКСАЦИЯ — при импорте"]
-    I1["Сообщение из result.json →<br/>нормализация и чанкинг<br/>(≤600 симв. = 1 чанк)"] --> I2["Текст чанков → API эмбеддингов<br/>батчами по 64"]
-    I2 --> I3["ОДИН вектор на чанк:<br/>1536 чисел float32"]
-    I3 --> I4["LanceDB: таблица чата<br/>tg_id, chunk_index, start/end,<br/>text, vector"]
-    I4 --> I5["IVF_PQ индекс (cosine)"]
+    I1["Сообщение из result.json →<br/>нормализация и чанкинг<br/>(≤600 симв. = 1 чанк)"] --> I2["embed_text = текст чанка +<br/>опциональный контекстный префикс"]
+    I2 --> I3["API эмбеддингов:<br/>token-aware батчи, dimensions"]
+    I3 --> I4["LanceDB: таблица чата chunks_&lt;id&gt;<br/>tg_id, chunk_index, start/end,<br/>embed_text_hash, vector<br/>(текст чанка не хранится)"]
+    I4 --> I5{"чанков ≥ indexMinRows?"}
+    I5 -- "да" --> I6["IVF_PQ индекс (cosine)<br/>параметры — авто LanceDB"]
+    I5 -- "нет" --> I7["без индекса:<br/>точный скан"]
+    I6 --> I8["table.optimize()<br/>compaction + index update"]
+    I7 --> I8
   end
 
   subgraph SRCH["ПОИСК — по запросу агента"]
     S1["Запрос: «как доехать до Шерегеша»"] --> S2["API эмбеддингов →<br/>вектор запроса q"]
-    S2 --> S3["LanceDB nearestTo(q):<br/>ANN по IVF_PQ, oversample ~200"]
-    S3 --> S4["Точный re-rank косинусом<br/>по vector кандидатов<br/>(LanceDB возвращает их сама)"]
+    S2 --> S3["LanceDB nearestTo(q):<br/>ANN (если есть индекс) или exact,<br/>oversample ~200, fastSearch off"]
+    S3 --> S4["refineFactor: точный пересчёт<br/>_distance по полным векторам<br/>(vector в select не берётся)"]
     S4 --> S5["Агрегация чанков до сообщений,<br/>top-K хитов"]
-    S5 --> S6["SQLite по id:<br/>текст, автор, дата,<br/>соседи ±10/±20, reply-цепочки"]
-    S6 --> S7["Ответ агенту"]
+    S5 --> S6["SQLite по id:<br/>текст по offsets, автор, дата,<br/>соседи ±10/±20, reply-цепочки"]
+    S6 --> S7["RRF-гибрид с FTS5 (BM25)"]
+    S7 --> S8["Ответ агенту"]
   end
 
-  I4 -. "тексты и чанки — производные SQLite" .-> S3
+  I4 -. "тексты — производные SQLite; <br/>фрагмент восстанавливается по offsets" .-> S3
+  S7 -. "keyword-режим работает и без LanceDB" .-> S8

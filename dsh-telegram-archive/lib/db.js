@@ -9,8 +9,12 @@ import { DatabaseSync } from 'node:sqlite'
 import { mkdirSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 
-/** Current schema version stored in `meta.schema_version`. */
-export const SCHEMA_VERSION = 1
+/**
+ * Current schema version stored in `meta.schema_version`.
+ * v2 (Sprint 3): chats.chunker_version, import_runs.tokens/cost_usd,
+ * messages.text_lc (for exact substring search), meta chunker/context keys.
+ */
+export const SCHEMA_VERSION = 2
 
 const SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS chats (
@@ -20,6 +24,7 @@ CREATE TABLE IF NOT EXISTS chats (
   title TEXT NOT NULL,
   type TEXT,
   topic_id INTEGER,
+  chunker_version TEXT,
   dim INTEGER NOT NULL DEFAULT 0,
   embedding_model TEXT,
   message_count INTEGER DEFAULT 0,
@@ -43,6 +48,7 @@ CREATE TABLE IF NOT EXISTS messages (
   author TEXT,
   author_id TEXT,
   text TEXT,
+  text_lc TEXT,
   has_media INTEGER NOT NULL DEFAULT 0,
   media_type TEXT,
   reply_to_msg_id INTEGER,
@@ -77,6 +83,8 @@ CREATE TABLE IF NOT EXISTS import_runs (
   updated INTEGER DEFAULT 0,
   skipped INTEGER DEFAULT 0,
   embedded INTEGER DEFAULT 0,
+  tokens INTEGER DEFAULT 0,
+  cost_usd REAL DEFAULT 0,
   error TEXT,
   summary TEXT
 );
@@ -137,6 +145,7 @@ export function migrateDatabase(db) {
   db.exec('PRAGMA journal_mode = WAL')
   db.exec('PRAGMA foreign_keys = ON')
 
+  let currentVersion = null
   const metaExists = db.prepare(
     "SELECT 1 AS ok FROM sqlite_master WHERE type = 'table' AND name = 'meta'",
   ).get()
@@ -152,17 +161,56 @@ export function migrateDatabase(db) {
           `database schema version ${version} is newer than supported version ${SCHEMA_VERSION}`,
         )
       }
+      currentVersion = version
       if (version === SCHEMA_VERSION) return
     }
   }
 
   transaction(db, () => {
     db.exec(SCHEMA_SQL)
+    if (currentVersion === 1) {
+      addColumnIfMissing(db, 'chats', 'chunker_version', 'TEXT')
+      addColumnIfMissing(db, 'import_runs', 'tokens', 'INTEGER DEFAULT 0')
+      addColumnIfMissing(db, 'import_runs', 'cost_usd', 'REAL DEFAULT 0')
+      addColumnIfMissing(db, 'messages', 'text_lc', 'TEXT')
+      backfillTextLc(db)
+    }
     db.prepare(
       "INSERT INTO meta (key, value) VALUES ('schema_version', ?) " +
         'ON CONFLICT(key) DO UPDATE SET value = excluded.value',
     ).run(String(SCHEMA_VERSION))
   })
+}
+
+function columnNames(db, table) {
+  return new Set(db.prepare(`PRAGMA table_info(${table})`).all().map((row) => row.name))
+}
+
+function addColumnIfMissing(db, table, column, definition) {
+  if (columnNames(db, table).has(column)) return
+  db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`)
+}
+
+function backfillTextLc(db) {
+  const rows = db.prepare(
+    "SELECT chat_id, tg_id, text FROM messages WHERE text_lc IS NULL AND text IS NOT NULL",
+  ).all()
+  const update = db.prepare(
+    'UPDATE messages SET text_lc = ? WHERE chat_id = ? AND tg_id = ?',
+  )
+  for (const row of rows) {
+    update.run(String(row.text).toLowerCase(), row.chat_id, row.tg_id)
+  }
+}
+
+/** Look up a chat row by its mnemonic. */
+export function getChatByMnemonic(db, mnemonic) {
+  return db.prepare('SELECT * FROM chats WHERE mnemonic = ?').get(mnemonic)
+}
+
+/** Look up a chat row by its numeric id. */
+export function getChatById(db, chatId) {
+  return db.prepare('SELECT * FROM chats WHERE id = ?').get(chatId)
 }
 
 /**

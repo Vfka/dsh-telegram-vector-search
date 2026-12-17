@@ -8,6 +8,72 @@
  * `text.slice(startChar, endChar)` equals the chunk text.
  */
 
+/** Version of the chunking algorithm itself. Bump on any boundary change. */
+export const CHUNKER_VERSION = 'v1'
+
+/** Version of the contextual prefix logic included in `embed_text`. */
+export const EMBED_CONTEXT_VERSION = 'c1'
+
+/** Supported values of `chunk.context`. */
+export const CHUNK_CONTEXTS = ['none', 'chat', 'topic-author', 'chat-prev']
+
+/** Normalize and validate `chunk.context`. */
+export function normalizeContext(context) {
+  if (context === undefined || context === null || context === '') return 'none'
+  if (!CHUNK_CONTEXTS.includes(context)) {
+    throw new Error(
+      `chunk.context: unsupported value ${JSON.stringify(context)}; expected one of ${CHUNK_CONTEXTS.join(', ')}`,
+    )
+  }
+  return context
+}
+
+/**
+ * Effective chunker version stored in `chats.chunker_version`: it must change
+ * when either chunk boundaries or the contextual embed prefix changes.
+ */
+export function chunkerVersion(config = {}) {
+  return `${CHUNKER_VERSION}+${EMBED_CONTEXT_VERSION}:${normalizeContext(config.context)}`
+}
+
+/** Version of the contextual prefix alone, stored in `meta.embed_context_version`. */
+export function embedContextVersion(config = {}) {
+  return `${EMBED_CONTEXT_VERSION}:${normalizeContext(config.context)}`
+}
+
+function clip(value, limit) {
+  const text = typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : ''
+  if (text.length <= limit) return text
+  return `${text.slice(0, limit)}…`
+}
+
+/**
+ * Build the text that is sent to the embedding model: the chunk text plus an
+ * optional context prefix. The display text / FTS text remains the raw chunk.
+ *
+ * @param {string} text chunk display text
+ * @param {{ context?: string, chatTitle?: string|null, author?: string|null,
+ *   previousText?: string|null }} [meta]
+ */
+export function buildEmbedText(text, meta = {}) {
+  const context = normalizeContext(meta.context)
+  const body = typeof text === 'string' ? text : ''
+  if (context === 'none') return body
+  const lines = []
+  const title = clip(meta.chatTitle, 128)
+  if (title !== '') lines.push(`Чат: ${title}`)
+  if (context === 'topic-author') {
+    const author = clip(meta.author, 80)
+    if (author !== '') lines.push(`Автор: ${author}`)
+  }
+  if (context === 'chat-prev') {
+    const previous = clip(meta.previousText, 300)
+    if (previous !== '') lines.push(`Предыдущее сообщение: ${previous}`)
+  }
+  if (lines.length === 0) return body
+  return `${lines.join('\n')}\n${body}`
+}
+
 function isHighSurrogate(code) {
   return code >= 0xd800 && code <= 0xdbff
 }
