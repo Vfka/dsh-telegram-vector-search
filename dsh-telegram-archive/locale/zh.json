@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Telegram 聊天存档",
+    "description": "阶段 1 骨架：添加 Telegram 存档设置分区。导入和搜索将在后续版本中加入；此版本不保存数据，也不访问网络。",
+    "detail": "docs/DETAIL.zh.md"
+  }
+}

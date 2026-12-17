@@ -1,0 +1,61 @@
+# Источники и проверенные факты
+
+## Telegram
+
+- [Telegram Data Export Schema (официальная)](https://core.telegram.org/import-export) — структура
+  `result.json`: корень `{about, chats:{list:[Chat]}, left_chats}` или одиночный Chat при экспорте
+  одного чата; Chat: `{id, name, type, messages[]}`; Message: `id`, `type` (`message`|`service`),
+  `date`/`date_unixtime`, `from`/`from_id`, `edited`/`edited_unixtime`, `reply_to_message_id`,
+  `text` (строка или массив entity), `text_entities`, `media_type` (sticker/video_message/
+  voice_message/animation/video_file/audio_file), `photo`, `file`, `thumbnail`, `forwarded_from`,
+  `saved_from`, `via_bot`, `author`, `action` (service), `contact_*`, `location_information`, `poll`.
+- Ограничение: публичные группы/каналы экспортируются только с сообщениями пользователя-экспортёра.
+- Частичная выгрузка: экспорт «From: дата» даёт только диапазон — используется для обновлений.
+
+## LanceDB
+
+- npm: `@lancedb/lancedb@0.42.1`; бинарник — optionalDependency `@lancedb/lancedb-linux-x64-gnu@0.42.1`
+  (пребилд N-API `.node`, ~252 МБ unpacked, без build-скриптов), `engines: node >= 22`
+  (в контейнере Node 24.24 — ок). Другие платформы: `-linux-x64-musl`, `-linux-arm64-gnu/musl`,
+  `-darwin-arm64`, `-win32-x64-msvc`, `-win32-arm64-msvc`.
+- JS-API (проверено по докам): `await table.createIndex('vector', { config: lancedb.Index.ivfPq({ distanceType: 'cosine' }) })`;
+  `table.query().nearestTo(vec).limit(n).toArray()`; cosine — рекомендован для текстовых эмбеддингов.
+- Возможности: векторный поиск + полнотекст + SQL-префильтры, `mergeInsert` (upsert), версионирование.
+- [LanceDB vector indexes](https://lancedb.com/docs/indexing/vector-index/)
+- [LanceDB hybrid search](https://docs.lancedb.com/enterprise/v1-14-0/search/hybrid-search)
+- [LanceDB vs Chroma vs SQLite-vec (бенчмарк)](https://kanopylabs.com/blog/lancedb-vs-chroma-vs-sqlite-vec)
+- [Best Embedded Vector Databases](https://aloa.co/ai/comparisons/vector-database-comparison/best-embedded-vector-databases)
+
+## DSH (проверено на установке 0.3.0-rc.1)
+
+- `cordis_inspect` Runtime.getVersion → `0.3.0-rc.1`; профиль web, `$DSH_PROFILE_DIR=/data/profiles/web`.
+- `node:sqlite` (Node 24.24): SQLite 3.54.1, FTS5 включён, `enableLoadExtension`/`loadExtension` доступны.
+- Слот UI: `settings.section` (list) + фабрика `settings.section.view`; паттерн регистрации —
+  `@deepseek-ai/dsh-client-ui-settings-models` (`ctx.slots.inject('settings.section', () => ctx.slots.register({...}, Component))`).
+- Host↔client: `ctx.connection.fetch.register({ path, methods, requestBody: 'streaming', fetch })` —
+  паттерн `@deepseek-ai/dsh-client-file-upload` (`/api/session/uploadFileBinary`), аутентифицирован.
+- Инструменты: `ctx.tools.register(defineTool({...}))`, `defineTool` из `@deepseek-ai/dsh-tools`
+  (peer-зависимость из хоста, версия 0.3.0-rc.1).
+- Конфиг плагина: `export const Config` (zod) + `ctx.configEditor`/`configEditor.edit`;
+  секреты — `ctx.credentials.modifyRecord()`.
+- Клиент-плагин: `window.__ModuleLoader__.load({ id, factory(require) })`, React из модульной
+  таблицы браузера; `dsh.client {platform:'web', immediately:true, inject:[...]}`.
+- Бандл: `dsh.bundle.patch` → `cordis.patch.yml` с `insert:`; `engines.dsh` — по версии рантайма
+  (`^0.3.0-rc.1`); установка — `plugin_manager install_bundle` (абсолютный путь каталога).
+- Локальные референсы скилла dsh-doc (в установке DSH):
+  `references/plugin-development.md`, `host-plugin.md`, `ui-plugin.md`, `configuration.md`,
+  `practices.md`, `user-actions.md`, `tool-design.md`, `verification.md`.
+
+## Рендерер mermaid (локальный)
+
+- `mermaid@11` — `/data/agents/skills/mermaid-render/node_modules/` (vendored).
+- `/data/agents/skills/mermaid-render/scripts/render-local.sh -i in.mmd -o out.png -s 2 -p` —
+  Playwright (глобальный, `/usr/local/lib/node_modules/playwright`) + headless Chromium
+  (кэш `/root/.cache/ms-playwright`), без облака.
+- Облачный `mermaid.ink` (прежний `render.sh`) — оставлен как fallback; 2026-12-17 отдавал 503.
+
+## Прочие конвенции (AGENTS.md)
+
+- Имена файлов для скачивания — только ASCII (slugify.sh).
+- Картинки в чат — только `https://dsh.lytar.ru/<имя>` (publish.sh).
+- Обычные файлы — `present` + файловая ссылка от абсолютного пути.

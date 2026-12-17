@@ -1,0 +1,16 @@
+# Dependencies
+node_modules/
+
+# Local Telegram exports: chat content is private and can be large
+samples/*.json
+
+# Local media downloads
+downloads/
+
+# OS and editor noise
+.DS_Store
+*.log
+
+# Python cache
+__pycache__/
+*.pyc

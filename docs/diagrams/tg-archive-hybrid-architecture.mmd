@@ -1,0 +1,19 @@
+flowchart TB
+  subgraph IMP["ИМПОРТ / ОБНОВЛЕНИЕ"]
+    J1["result.json → нормализация<br/>чанкинг длинных сообщений"] --> J3["SQLite — источник истины:<br/>chats + messages + FTS5<br/>(векторы не хранятся)"]
+    J1 --> J2["API эмбеддингов (батчи по 64)"]
+    J2 --> J4["LanceDB — таблица чата:<br/>tg_id, chunk_index, text, vector<br/>+ IVF_PQ индекс (cosine)"]
+  end
+
+  subgraph SRCH["ПОИСК"]
+    S1["Запрос агента → API →<br/>вектор запроса q (один)"] --> S2["LanceDB nearestTo(q):<br/>ANN, миллисекунды,<br/>oversample ~200 кандидатов"]
+    S2 --> S3["Точный re-rank в JS:<br/>косинус q по полю vector<br/>кандидатов из LanceDB (~1,2 МБ)"]
+    S3 --> S4["top-20 → SQLite:<br/>текст, соседи ±10/±20,<br/>reply-цепочки, FTS-гибрид"]
+    S4 --> S5["Ответ агенту"]
+  end
+
+  J3 -. "чанки выводятся из messages.text" .-> J4
+  F1["Пересборка: индекс — по векторам LanceDB<br/>без API; потеря таблицы → переэмбеддинг<br/>из SQLite (API)"] -.-> J4
+
+  style J3 fill:#dbeafe
+  style J4 fill:#fef9c3

@@ -1,0 +1,8 @@
+# One composition layer for this package: the Host row named by the bundle.
+# The browser half is discovered from this row's package (`dsh.client.platform:
+# web` plus the `./client` export), so the row must exist for the settings
+# section to load.
+- insert:
+    - id: telegram-chat-archive
+      name: '@local/dsh-telegram-archive'
+      config: {}
