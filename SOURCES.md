@@ -68,10 +68,14 @@
   `@deepseek-ai/dsh-client-ui-settings-models` (`ctx.slots.inject('settings.section', () => ctx.slots.register({...}, Component))`).
 - Host↔client: `ctx.connection.fetch.register({ path, methods, requestBody: 'streaming', fetch })` —
   паттерн `@deepseek-ai/dsh-client-file-upload` (`/api/session/uploadFileBinary`), аутентифицирован.
+  В `dsh-client-connection` (ConnectionFetchRoute): путь **exact** (без `:param`), методы только
+  `GET`/`HEAD`/`POST` (нет `DELETE`/`PUT`), `requestBody` — `buffered` или `streaming`.
 - Инструменты: `ctx.tools.register(defineTool({...}))`, `defineTool` из `@deepseek-ai/dsh-tools`
   (peer-зависимость из хоста, версия 0.3.0-rc.1).
 - Конфиг плагина: `export const Config` (zod) + `ctx.configEditor`/`configEditor.edit`;
-  секреты — `ctx.credentials.modifyRecord()`.
+  поля `.volatile()` меняются без перезапуска плагина и читаются как `config.field.get()`.
+  Секреты — `ctx.credentials.modifyRecord(key, mutate)` с `credentialKey(owner,id)` и record
+  `{kind:'api-key', key}`; `readRecord`/`describeRecord`; значения ключей не возвращать в UI.
 - Клиент-плагин: `window.__ModuleLoader__.load({ id, factory(require) })`, React из модульной
   таблицы браузера; `dsh.client {platform:'web', immediately:true, inject:[...]}`.
 - Бандл: `dsh.bundle.patch` → `cordis.patch.yml` с `insert:`; `engines.dsh` — по версии рантайма

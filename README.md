@@ -7,9 +7,9 @@
 готовы SQLite-слой schema v2, парсер, чанкинг, ссылки на сообщения, job импорта,
 клиент эмбеддингов, слой LanceDB с адаптивным индексом и все слои поиска
 (semantic/keyword/exact/hybrid). Golden-оценка проведена на fake-эмбеддинге;
-реальный замер на модели ждёт API-ключа. Следующий этап — 5: HTTP-роуты и
-UI-секция (приёмка — в [SPRINT1.md](SPRINT1.md), [SPRINT2.md](SPRINT2.md),
-[SPRINT3.md](SPRINT3.md)).
+реальный замер на модели ждёт API-ключа. **Sprint 4 подготовлен** (этап 5:
+HTTP-роуты и UI-секция; [SPRINT4.md](SPRINT4.md)). Приёмка выполненных этапов —
+в [SPRINT1.md](SPRINT1.md), [SPRINT2.md](SPRINT2.md), [SPRINT3.md](SPRINT3.md).
 
 ## Документы
 
@@ -17,6 +17,7 @@ UI-секция (приёмка — в [SPRINT1.md](SPRINT1.md), [SPRINT2.md](SP
 - [SPRINT1.md](SPRINT1.md) — задачи первого спринта и зафиксированный результат приёмки.
 - [SPRINT2.md](SPRINT2.md) — задачи и результат второго спринта: SQLite-слой, парсер, чанкинг, импорт без эмбеддингов.
 - [SPRINT3.md](SPRINT3.md) — третий спринт: эмбеддинги, LanceDB, поиск (semantic/keyword/exact/hybrid) и golden-оценка; результат приёмки.
+- [SPRINT4.md](SPRINT4.md) — подготовка четвёртого спринта: Host-сервис и job-очередь, HTTP-роуты DSH, загрузка файла, секция настроек UI, настройки эмбеддингов и Lance-баннер.
 - [docs/eval-sprint3.md](docs/eval-sprint3.md) — golden-оценка поиска: recall@20/MRR@20/латентность, exact vs ANN, варианты контекста (fake-эмбеддинг; реальный замер — по API-ключу).
 - [SOURCES.md](SOURCES.md) — источники и проверенные факты (схема JSON Telegram, LanceDB API, npm-упаковка, DSH API).
 - [docs/lancedb-embedding-research.md](docs/lancedb-embedding-research.md) — рекомендации по LanceDB и эмбеддингам (исследование 2026-12-18) и что из них поменять в плане.
@@ -50,6 +51,7 @@ UI-секция (приёмка — в [SPRINT1.md](SPRINT1.md), [SPRINT2.md](SP
 открыть её в сайдбаре и продолжить. Для повторного посева есть
 `scripts/seed_session.py` (owner-RPC: `session/create` + `session/prompt`).
 
-Sprint 3 завершён. Следующий шаг — этап 5 плана: HTTP-роуты и UI-секция
-(импорт/прогресс/настройки/баннер LanceDB), затем этап 6 — инструменты агента.
-Список этапов — в PLAN.md, приёмка последнего спринта — в SPRINT3.md.
+Sprint 3 завершён. Следующий шаг — Sprint 4 (этап 5 плана): Host-сервис,
+HTTP-роуты и UI-секция (импорт/прогресс/настройки/баннер LanceDB), затем этап 6 —
+инструменты агента. Список этапов — в PLAN.md, задачи следующего спринта — в
+SPRINT4.md.

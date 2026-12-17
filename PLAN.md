@@ -2,6 +2,7 @@
 
 > Версия плана от 2026-12-17, согласована в чате (план-режим). Этапы 1–4 выполнены
 > (Sprint 1–3, 2026-12-18); текущий статус и приёмка — в SPRINT1.md, SPRINT2.md и SPRINT3.md.
+> Sprint 4 (этап 5) подготовлен — см. SPRINT4.md.
 > Правки от 2026-12-18 (по итогам исследования LanceDB): адаптивный векторный индекс,
 > `optimize()` вместо пересборки на Finalize, `refineFactor` вместо ручного re-rank,
 > текст чанка без дублирования в LanceDB, контекстный префикс `embed_text`, golden-оценка
@@ -253,16 +254,21 @@ OpenAI. Обоснование выбора и расчёт бюджета — �
 |---|---|
 | `POST /api/tg-archive/peek` | разбор файла → список чатов (без записи) |
 | `POST /api/tg-archive/import?chat=&mnemonic=` | запуск импорта → `{jobId}` |
-| `GET /api/tg-archive/jobs/:id` | `{status, phase, processed, total, embedded, tokens, error}` |
-| `POST /api/tg-archive/jobs/:id/cancel` | отмена (AbortController) |
-| `GET /api/tg-archive/chats` | мнемоника, название, тип, counts, **lastDate**, модель/dim, статус индекса (`indexedRows`/`unindexedRows`/`indexExists`) |
-| `POST /api/tg-archive/chats/:mnemonic/reembed` | переэмбеддить (SQLite + Lance) |
-| `POST /api/tg-archive/chats/:mnemonic/rebuild-index` | пересборка Lance-таблицы из SQLite (ремонт) |
-| `DELETE /api/tg-archive/chats/:mnemonic` | удалить чат (CASCADE + drop Lance) |
-| `GET/POST /api/tg-archive/settings` | конфиг эмбеддингов (ключ не возвращается) |
+| `GET /api/tg-archive/job?id=` | `{status, phase, processed, total, embedded, tokens, error, result}` |
+| `POST /api/tg-archive/job/cancel` | body `{id}`, отмена (AbortController) |
+| `GET /api/tg-archive/chats` | мнемоника, название, тип, counts, **lastDate**, модель/dim, статус индекса (`indexedRows`/`unindexedRows`/`indexExists`), `lance` статус |
+| `POST /api/tg-archive/chats/reembed` | body `{mnemonic}` → `{jobId}` |
+| `POST /api/tg-archive/chats/rebuild-index` | body `{mnemonic}` → `{jobId}` |
+| `POST /api/tg-archive/chats/delete` | body `{mnemonic}` → `{jobId}` (CASCADE + drop Lance) |
+| `GET/POST /api/tg-archive/settings` | конфиг эмбеддингов (ключ не возвращается, только `configured`) |
+| `POST /api/tg-archive/settings/check` | проверить эмбеддинги (один `embedQuery`) |
 
 Файл — `application/octet-stream`; лимит `import.maxFileBytes` (default 1.5 ГБ);
 парсинг v1 — `JSON.parse` целиком (чат 250k ≈ 300 МБ).
+
+Ограничение DSH: `ctx.connection.fetch.register` — **exact path**, методы только
+`GET`/`HEAD`/`POST` (без `DELETE` и без `:param`-сегментов). Поэтому id/мнемоника
+передаются в query/JSON-теле, а удаление — `POST .../chats/delete`.
 
 ### UI (секция «Telegram archive» в настройках)
 
@@ -272,12 +278,15 @@ OpenAI. Обоснование выбора и расчёт бюджета — �
   дата импорта, модель/dim, режим поиска (exact или IVF-PQ, число непроиндексированных строк);
   кнопки «Обновить», «Переэмбеддить», «Пересобрать индекс», «Удалить».
 - **Импорт:** файл → peek → (выбор чата при full-export) → поле мнемоники → прогресс-бар
-  по фазам (поллинг ~500 мс) → итог.
-- **Баннер ошибки LanceDB** (красный, с причиной и кнопкой «Пересобрать индекс»), если статус `lance: error`.
-- **Настройки эмбеддингов:** baseUrl, model, dimensions, batchSize, контекстный префикс
-  (`chunk.context`), API-ключ, «проверить».
+  по фазам (поллинг ~500 мс) → итог; отмена. «Обновить» у чата переиспользует тот же flow
+  с фиксированной мнемоникой и сопоставлением source по `tgId`/`topicId`.
+- **Баннер ошибки LanceDB** (красный, с причиной; кнопка «Пересобрать индекс» — у чата),
+  если статус `lance: error`.
+- **Настройки эмбеддингов:** baseUrl, model, dimensions, queryInstruction, batchSize,
+  API-ключ (write-only), «проверить»; сохраняются без перезапуска плагина (volatile-поля
+  + credential record для ключа).
 - Только theme-токены `--dsw-alias-*`, собственные контролы (без `dsh-client-ui-primitives`),
-  `ctx.locale` (en + ru).
+  `ctx.locale` (en + zh + ru).
 
 ### Инструменты агента
 
@@ -365,7 +374,7 @@ OpenAI. Обоснование выбора и расчёт бюджета — �
 4. **Сделано (Sprint 3).** LanceDB-слой: загрузка модуля + статус ошибок, таблицы чатов, схема без `text`,
    адаптивный IVF_PQ (`indexMinRows`), `optimize()` после записи, nearestTo+`refineFactor`,
    rebuild, reconciliation с `indexStats`, drop.
-5. HTTP-роуты + UI-секция (включая баннер ошибки и «Пересобрать индекс»).
+5. **Подготовлен Sprint 4.** HTTP-роуты + UI-секция (включая баннер ошибки и «Пересобрать индекс»).
 6. Инструменты агента.
 7. Приёмка + оценка: фикстура `result.json` (~100 сообщений: кириллица, reply-цепочки, медиа, правки,
    service, одно длинное многотемное сообщение) → импорт → статистика/lastDate/индексы; длинное
