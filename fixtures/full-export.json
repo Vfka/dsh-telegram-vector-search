@@ -1,0 +1,186 @@
+{
+  "about": "Тестовый экспорт для Sprint 2",
+  "personal_information": {
+    "first_name": "Тест",
+    "last_name": "Пользователь",
+    "phone": "+7 900 000-00-00"
+  },
+  "chats": {
+    "list": [
+      {
+        "name": "Первый чат",
+        "type": "private_supergroup",
+        "id": 9900000002,
+        "messages": [
+          {
+            "id": 2001,
+            "type": "message",
+            "date": "2025-01-01T10:00:00Z",
+            "date_unixtime": "1735725600",
+            "from": "Alice",
+            "from_id": "user10",
+            "text": "Первый чат, сообщение один.",
+            "text_entities": [
+              {
+                "type": "plain",
+                "text": "Первый чат, сообщение один."
+              }
+            ]
+          },
+          {
+            "id": 2002,
+            "type": "message",
+            "date": "2025-01-01T10:01:00Z",
+            "date_unixtime": "1735725660",
+            "from": "Bob",
+            "from_id": "user11",
+            "reply_to_message_id": 2001,
+            "text": "Ответ во втором сообщении.",
+            "text_entities": [
+              {
+                "type": "plain",
+                "text": "Ответ во втором сообщении."
+              }
+            ]
+          },
+          {
+            "id": 2003,
+            "type": "message",
+            "date": "2025-01-01T10:02:00Z",
+            "date_unixtime": "1735725720",
+            "from": "Alice",
+            "from_id": "user10",
+            "text": "Ещё одно сообщение.",
+            "text_entities": [
+              {
+                "type": "plain",
+                "text": "Ещё одно сообщение."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Второй чат",
+        "type": "public_supergroup",
+        "id": 9900000003,
+        "messages": [
+          {
+            "id": 5000,
+            "type": "service",
+            "date": "2025-01-01T10:00:00Z",
+            "date_unixtime": "1735725600",
+            "actor": "Admin",
+            "actor_id": "user20",
+            "action": "topic_created",
+            "title": "Тема А",
+            "text": "",
+            "text_entities": []
+          },
+          {
+            "id": 5001,
+            "type": "message",
+            "date": "2025-01-01T10:01:00Z",
+            "date_unixtime": "1735725660",
+            "from": "Carol",
+            "from_id": "user21",
+            "reply_to_message_id": 5000,
+            "text": "Тема A, сообщение",
+            "text_entities": [
+              {
+                "type": "plain",
+                "text": "Тема A, сообщение"
+              }
+            ]
+          },
+          {
+            "id": 5002,
+            "type": "message",
+            "date": "2025-01-01T10:02:00Z",
+            "date_unixtime": "1735725720",
+            "from": "Dave",
+            "from_id": "user22",
+            "reply_to_message_id": 5001,
+            "text": "Ответ в теме A",
+            "text_entities": [
+              {
+                "type": "plain",
+                "text": "Ответ в теме A"
+              }
+            ]
+          },
+          {
+            "id": 6000,
+            "type": "service",
+            "date": "2025-01-01T10:03:00Z",
+            "date_unixtime": "1735725780",
+            "actor": "Admin",
+            "actor_id": "user20",
+            "action": "topic_created",
+            "title": "Тема Б",
+            "text": "",
+            "text_entities": []
+          },
+          {
+            "id": 6001,
+            "type": "message",
+            "date": "2025-01-01T10:04:00Z",
+            "date_unixtime": "1735725840",
+            "from": "Eve",
+            "from_id": "user23",
+            "reply_to_message_id": 6000,
+            "text": "Тема B, сообщение",
+            "text_entities": [
+              {
+                "type": "plain",
+                "text": "Тема B, сообщение"
+              }
+            ]
+          },
+          {
+            "id": 6002,
+            "type": "message",
+            "date": "2025-01-01T10:05:00Z",
+            "date_unixtime": "1735725900",
+            "from": "Frank",
+            "from_id": "user24",
+            "reply_to_message_id": 6001,
+            "text": "Ответ в теме B",
+            "text_entities": [
+              {
+                "type": "plain",
+                "text": "Ответ в теме B"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "left_chats": {
+    "list": [
+      {
+        "name": "Покинутый чат",
+        "type": "public_supergroup",
+        "id": 9900000004,
+        "messages": [
+          {
+            "id": 3001,
+            "type": "message",
+            "date": "2025-01-01T10:00:00Z",
+            "date_unixtime": "1735725600",
+            "from": "Grace",
+            "from_id": "user30",
+            "text": "Пока-пока.",
+            "text_entities": [
+              {
+                "type": "plain",
+                "text": "Пока-пока."
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
