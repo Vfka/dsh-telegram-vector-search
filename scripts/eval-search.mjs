@@ -13,7 +13,7 @@ import { join } from 'node:path'
 import { openDatabase } from '../dsh-telegram-archive/lib/db.js'
 import { runImport } from '../dsh-telegram-archive/lib/import.js'
 import { LanceStore } from '../dsh-telegram-archive/lib/lance.js'
-import { searchMessages } from '../dsh-telegram-archive/lib/search.js'
+import { analyzeQuery, searchMessages } from '../dsh-telegram-archive/lib/search.js'
 import { createEmbeddingClient, DEFAULT_QUERY_INSTRUCTION } from '../dsh-telegram-archive/lib/embed.js'
 import { createFakeEmbeddingClient } from '../test/fake-embedding.mjs'
 
@@ -162,6 +162,11 @@ async function runVariant(context) {
     })
     if (imported.status !== 'done') throw new Error(imported.error ?? 'import failed')
     const chat = db.prepare('SELECT * FROM chats').get()
+    // Warm the query-embedding cache so measured semantic latency reflects
+    // LanceDB search only, not the external embeddings API.
+    for (const query of querySet.queries) {
+      await client.embedQuery(analyzeQuery(query.query).text)
+    }
     const before = await evaluateQueries({
       db,
       chat,

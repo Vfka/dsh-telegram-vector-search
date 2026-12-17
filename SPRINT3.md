@@ -1,7 +1,7 @@
 # Sprint 3 — эмбеддинги, LanceDB и семантический поиск с оценкой
 
-> Статус: **выполнен** (2026-12-18; реальный golden-замер качества на
-> выбранной `qwen/qwen3-embedding-8b` требует API-ключа — см. `docs/eval-sprint3.md`).
+> Статус: **выполнен** (2026-12-18; реальный golden-замер на выбранной
+> `qwen/qwen3-embedding-8b` выполнен — см. `docs/eval-sprint3.md`).
 > Определён 2026-12-18. Основание: PLAN.md (этапы 3–4 и «Качество поиска и оценка»),
 > `docs/lancedb-embedding-research.md`, результаты Sprint 2.
 
@@ -152,13 +152,17 @@
 удаление таблицы → повторный импорт переэмбеддил 101 чанк, удаление чата очистило
 SQLite и Lance. `node scripts/verify-sprint2.mjs` — `status: ok` (регрессий нет).
 
-**Golden-оценка:** `node scripts/eval-search.mjs --contexts none,chat` — 49 запросов,
-4 611 чанков; результаты в `docs/eval-sprint3.md` и `docs/eval-sprint3.json`. Прогон
-выполнен с локальным fake-эмбеддингом (API-ключа в окружении нет), поэтому semantic
-цифры — проверка механики, не качества модели. Exact vs ANN top-20 overlap: 0.989
-(none) / 0.996 (chat); на 4 611 строках ANN не ускорил поиск, что подтверждает
-адаптивный порог `indexMinRows=100000`. Реальный замер с `qwen/qwen3-embedding-8b`
-остаётся открытым пунктом (команда в отчёте).
+**Golden-оценка (реальный API, `qwen/qwen3-embedding-8b`, dims=1024):**
+`node scripts/eval-search.mjs --contexts none,chat` — 49 запросов, 4 611 чанков.
+`context=none`: recall@20/MRR@20 — semantic 0.748/0.730, keyword 0.759/0.594,
+exact 0.262/0.133, **hybrid 0.835/0.729**; с IVF_PQ: semantic 0.748/0.730,
+hybrid 0.830/0.729. `context=chat`: semantic 0.752/0.708, hybrid 0.793/0.736.
+ANN vs exact top-20 overlap 1.000/0.998; на 4 611 строках индекс не ускорил поиск
+(подтверждает `indexMinRows=100000`). Токенов: 148 910 (none) / 208 853 (chat) на
+4 734 сообщения; на 500k сообщений это ~15,7/22,1 млн токенов и ~13/18 ₽ при
+$0.01/M. Подробности и разбивка по типам запросов — в `docs/eval-sprint3.md`
+и `docs/eval-sprint3-real.json`. Ранний fake-прогон (`docs/eval-sprint3.json`)
+оставлен как проверка механики.
 
 **Отклонения и уточнения:**
 

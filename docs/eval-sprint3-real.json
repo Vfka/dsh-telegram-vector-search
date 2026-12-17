@@ -1,0 +1,284 @@
+{
+  "generatedAt": "2026-12-17T23:19:07.597Z",
+  "queryFile": "eval/queries.json",
+  "sampleFile": "samples/sheregesh-questions-small.json",
+  "queryCount": 49,
+  "topK": 20,
+  "usingFake": false,
+  "model": "qwen/qwen3-embedding-8b",
+  "dimensions": 1024,
+  "variants": [
+    {
+      "context": "none",
+      "usingFake": false,
+      "model": "qwen/qwen3-embedding-8b",
+      "dimensions": 1024,
+      "imported": {
+        "status": "done",
+        "added": 4734,
+        "embedded": 4611,
+        "tokens": 148910
+      },
+      "chunks": 4611,
+      "beforeIndex": {
+        "semantic": {
+          "recallAtK": 0.7482993197278912,
+          "mrrAtK": 0.730209962772988,
+          "avgLatencyMs": 1379.0497765102066,
+          "p95LatencyMs": 4843.953129000001
+        },
+        "keyword": {
+          "recallAtK": 0.7585034013605443,
+          "mrrAtK": 0.5942905733722059,
+          "avgLatencyMs": 6.096318122447939,
+          "p95LatencyMs": 12.286950999987312
+        },
+        "exact": {
+          "recallAtK": 0.26190476190476186,
+          "mrrAtK": 0.132904850251789,
+          "avgLatencyMs": 6.586965040818132,
+          "p95LatencyMs": 8.861512999981642
+        },
+        "hybrid": {
+          "recallAtK": 0.8350340136054423,
+          "mrrAtK": 0.7291869128603823,
+          "avgLatencyMs": 25.977148877549443,
+          "p95LatencyMs": 30.3678990000044
+        }
+      },
+      "byType": {
+        "keyword": {
+          "queries": 33,
+          "recall": {
+            "semantic": 0.7601010101010102,
+            "keyword": 0.7323232323232325,
+            "exact": 0.0404040404040404,
+            "hybrid": 0.845959595959596
+          },
+          "mrr": {
+            "semantic": 0.8251453933272115,
+            "keyword": 0.6397186147186147,
+            "exact": 0.06060606060606061,
+            "hybrid": 0.8452380952380952
+          }
+        },
+        "paraphrase": {
+          "queries": 4,
+          "recall": {
+            "semantic": 0.3333333333333333,
+            "keyword": 0.25,
+            "exact": 0,
+            "hybrid": 0.25
+          },
+          "mrr": {
+            "semantic": 0.14583333333333331,
+            "keyword": 0.08333333333333333,
+            "exact": 0,
+            "hybrid": 0.3333333333333333
+          }
+        },
+        "exact": {
+          "queries": 4,
+          "recall": {
+            "semantic": 1,
+            "keyword": 1,
+            "exact": 0.875,
+            "hybrid": 1
+          },
+          "mrr": {
+            "semantic": 0.8333333333333334,
+            "keyword": 0.875,
+            "exact": 0.8333333333333334,
+            "hybrid": 0.875
+          }
+        },
+        "number": {
+          "queries": 3,
+          "recall": {
+            "semantic": 0.6666666666666666,
+            "keyword": 1,
+            "exact": 1,
+            "hybrid": 1
+          },
+          "mrr": {
+            "semantic": 0.3946078431372549,
+            "keyword": 0.2253968253968254,
+            "exact": 0.1349206349206349,
+            "hybrid": 0.25132275132275134
+          }
+        },
+        "short": {
+          "queries": 5,
+          "recall": {
+            "semantic": 0.85,
+            "keyword": 1,
+            "exact": 1,
+            "hybrid": 1
+          },
+          "mrr": {
+            "semantic": 0.6900000000000001,
+            "keyword": 0.7,
+            "exact": 0.15484848484848485,
+            "hybrid": 0.45
+          }
+        }
+      },
+      "index": {
+        "created": true,
+        "indexedRows": 4611,
+        "unindexedRows": 0
+      },
+      "afterIndex": {
+        "semantic": {
+          "recallAtK": 0.7482993197278912,
+          "mrrAtK": 0.730209962772988,
+          "avgLatencyMs": 15.566541591838563,
+          "p95LatencyMs": 16.963454000011552
+        },
+        "hybrid": {
+          "recallAtK": 0.8299319727891158,
+          "mrrAtK": 0.7291869128603823,
+          "avgLatencyMs": 25.844048306122613,
+          "p95LatencyMs": 31.187324999977136
+        }
+      },
+      "annVsExactTopK": 1
+    },
+    {
+      "context": "chat",
+      "usingFake": false,
+      "model": "qwen/qwen3-embedding-8b",
+      "dimensions": 1024,
+      "imported": {
+        "status": "done",
+        "added": 4734,
+        "embedded": 4611,
+        "tokens": 208853
+      },
+      "chunks": 4611,
+      "beforeIndex": {
+        "semantic": {
+          "recallAtK": 0.7517006802721088,
+          "mrrAtK": 0.7079270019696191,
+          "avgLatencyMs": 1036.199073102032,
+          "p95LatencyMs": 2504.9324250000063
+        },
+        "keyword": {
+          "recallAtK": 0.7585034013605443,
+          "mrrAtK": 0.5942905733722059,
+          "avgLatencyMs": 6.341367510202037,
+          "p95LatencyMs": 12.534859999956097
+        },
+        "exact": {
+          "recallAtK": 0.26190476190476186,
+          "mrrAtK": 0.132904850251789,
+          "avgLatencyMs": 6.476988877549919,
+          "p95LatencyMs": 9.260435000003781
+        },
+        "hybrid": {
+          "recallAtK": 0.7925170068027212,
+          "mrrAtK": 0.7361111111111113,
+          "avgLatencyMs": 26.063971204083288,
+          "p95LatencyMs": 30.410571999964304
+        }
+      },
+      "byType": {
+        "keyword": {
+          "queries": 33,
+          "recall": {
+            "semantic": 0.7550505050505052,
+            "keyword": 0.7323232323232325,
+            "exact": 0.0404040404040404,
+            "hybrid": 0.7828282828282829
+          },
+          "mrr": {
+            "semantic": 0.8234618916437099,
+            "keyword": 0.6397186147186147,
+            "exact": 0.06060606060606061,
+            "hybrid": 0.8462121212121212
+          }
+        },
+        "paraphrase": {
+          "queries": 4,
+          "recall": {
+            "semantic": 0.49999999999999994,
+            "keyword": 0.25,
+            "exact": 0,
+            "hybrid": 0.25
+          },
+          "mrr": {
+            "semantic": 0.16292016806722687,
+            "keyword": 0.08333333333333333,
+            "exact": 0,
+            "hybrid": 0.3333333333333333
+          }
+        },
+        "exact": {
+          "queries": 4,
+          "recall": {
+            "semantic": 1,
+            "keyword": 1,
+            "exact": 0.875,
+            "hybrid": 1
+          },
+          "mrr": {
+            "semantic": 0.75,
+            "keyword": 0.875,
+            "exact": 0.8333333333333334,
+            "hybrid": 0.875
+          }
+        },
+        "number": {
+          "queries": 3,
+          "recall": {
+            "semantic": 0.5555555555555555,
+            "keyword": 1,
+            "exact": 1,
+            "hybrid": 1
+          },
+          "mrr": {
+            "semantic": 0.3875,
+            "keyword": 0.2253968253968254,
+            "exact": 0.1349206349206349,
+            "hybrid": 0.425925925925926
+          }
+        },
+        "short": {
+          "queries": 5,
+          "recall": {
+            "semantic": 0.85,
+            "keyword": 1,
+            "exact": 1,
+            "hybrid": 1
+          },
+          "mrr": {
+            "semantic": 0.54,
+            "keyword": 0.7,
+            "exact": 0.15484848484848485,
+            "hybrid": 0.4066666666666666
+          }
+        }
+      },
+      "index": {
+        "created": true,
+        "indexedRows": 4611,
+        "unindexedRows": 0
+      },
+      "afterIndex": {
+        "semantic": {
+          "recallAtK": 0.7517006802721088,
+          "mrrAtK": 0.7079270019696191,
+          "avgLatencyMs": 15.519822795916948,
+          "p95LatencyMs": 16.886080000025686
+        },
+        "hybrid": {
+          "recallAtK": 0.7925170068027212,
+          "mrrAtK": 0.7361111111111113,
+          "avgLatencyMs": 25.47038944898059,
+          "p95LatencyMs": 30.762151999981143
+        }
+      },
+      "annVsExactTopK": 0.9979591836734695
+    }
+  ]
+}

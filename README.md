@@ -6,8 +6,9 @@
 **Статус:** Sprint 1–3 выполнены (этапы 1–4 плана). В `dsh-telegram-archive/lib/`
 готовы SQLite-слой schema v2, парсер, чанкинг, ссылки на сообщения, job импорта,
 клиент эмбеддингов, слой LanceDB с адаптивным индексом и все слои поиска
-(semantic/keyword/exact/hybrid). Golden-оценка проведена на fake-эмбеддинге;
-реальный замер на модели ждёт API-ключа. **Sprint 4 подготовлен** (этап 5:
+(semantic/keyword/exact/hybrid). Golden-оценка проведена на реальной
+`qwen/qwen3-embedding-8b`: hybrid даёт лучший recall@20 (0.835 против 0.759 у
+keyword и 0.748 у semantic). **Sprint 4 подготовлен** (этап 5:
 HTTP-роуты и UI-секция; [SPRINT4.md](SPRINT4.md)). Приёмка выполненных этапов —
 в [SPRINT1.md](SPRINT1.md), [SPRINT2.md](SPRINT2.md), [SPRINT3.md](SPRINT3.md).
 
@@ -18,7 +19,7 @@ HTTP-роуты и UI-секция; [SPRINT4.md](SPRINT4.md)). Приёмка в
 - [SPRINT2.md](SPRINT2.md) — задачи и результат второго спринта: SQLite-слой, парсер, чанкинг, импорт без эмбеддингов.
 - [SPRINT3.md](SPRINT3.md) — третий спринт: эмбеддинги, LanceDB, поиск (semantic/keyword/exact/hybrid) и golden-оценка; результат приёмки.
 - [SPRINT4.md](SPRINT4.md) — подготовка четвёртого спринта: Host-сервис и job-очередь, HTTP-роуты DSH, загрузка файла, секция настроек UI, настройки эмбеддингов и Lance-баннер.
-- [docs/eval-sprint3.md](docs/eval-sprint3.md) — golden-оценка поиска: recall@20/MRR@20/латентность, exact vs ANN, варианты контекста (fake-эмбеддинг; реальный замер — по API-ключу).
+- [docs/eval-sprint3.md](docs/eval-sprint3.md) — golden-оценка поиска на Qwen3-Embedding-8B: recall@20/MRR@20, точность по типам запросов, exact vs ANN, варианты контекста, стоимость.
 - [SOURCES.md](SOURCES.md) — источники и проверенные факты (схема JSON Telegram, LanceDB API, npm-упаковка, DSH API).
 - [docs/lancedb-embedding-research.md](docs/lancedb-embedding-research.md) — рекомендации по LanceDB и эмбеддингам (исследование 2026-12-18) и что из них поменять в плане.
 - [samples/](samples/) — два реальных экспорта Telegram (большой чат и топик форума) с описанием и статистикой.
