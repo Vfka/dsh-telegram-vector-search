@@ -163,12 +163,16 @@ CREATE TABLE chats (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   mnemonic TEXT NOT NULL UNIQUE,      -- slug названия; по нему ищет агент
   tg_id INTEGER, title TEXT NOT NULL, type TEXT,
+  topic_id INTEGER,                   -- корень топика для single-topic экспорта
   dim INTEGER NOT NULL DEFAULT 0, embedding_model TEXT,
   message_count INTEGER DEFAULT 0,
   first_date INTEGER, last_date INTEGER,
   imported_at INTEGER, updated_at INTEGER,
   source_path TEXT, meta TEXT
 );
+
+-- Один источник = чат + топик; tg_id сам по себе не уникален.
+CREATE UNIQUE INDEX idx_chats_source ON chats(tg_id, COALESCE(topic_id, 0)) WHERE tg_id IS NOT NULL;
 
 CREATE TABLE messages (
   chat_id INTEGER NOT NULL REFERENCES chats(id) ON DELETE CASCADE,
@@ -223,7 +227,7 @@ CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT); -- schema_version = 1
 | `text` + `text_entities` | `messages.text` (нормализованная склейка) |
 | `photo`, `file`, `media_type`, `thumbnail`, … | `messages.has_media`, `messages.media_type` |
 | `reply_to_message_id` | `messages.reply_to_msg_id` (кроме корня топика) |
-| `topic_created.id` / корень single-topic экспорта | `messages.topic_id` |
+| `topic_created.id` / корень single-topic экспорта | `messages.topic_id`, `chats.topic_id` |
 | `edited_unixtime`, `text`, `media_type`, `photo`, `file`, `poll` | участвуют в `content_hash` |
 | все остальные атрибуты (`reactions`, `poll`, `forwarded_from`, `reply_to_peer_id`, `message_id`, …) | `messages.raw` (полный JSON) |
 

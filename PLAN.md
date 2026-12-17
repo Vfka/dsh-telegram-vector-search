@@ -66,7 +66,8 @@ PRAGMA journal_mode=WAL;
 CREATE TABLE chats (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   mnemonic TEXT NOT NULL UNIQUE,      -- slug названия чата; по нему ищет агент
-  tg_id INTEGER, title TEXT NOT NULL, type TEXT,  -- tg_id не уникален: один чат может прийти несколькими экспортами-топиками
+  tg_id INTEGER, title TEXT NOT NULL, type TEXT,
+  topic_id INTEGER,                   -- корень топика для single-topic экспорта; NULL для чата целиком
   dim INTEGER NOT NULL DEFAULT 0, embedding_model TEXT,
   message_count INTEGER DEFAULT 0,
   first_date INTEGER, last_date INTEGER,  -- last_date показывается в UI
@@ -143,7 +144,7 @@ dsh-telegram-archive/
 
 **Нормализация** (по схеме core.telegram.org): `text` = склейка `text`/`text_entities`
 (plain, text_link, link, mention; media-капшены в text); `has_media` = 1 при
-`photo`/`file`/`media_type`/`thumbnail`/`contact_vcard`/`location_information`/`poll`/`game_title`;
+`photo`/`file`/`media_type`/`thumbnail`/`contact_vcard`/`contact_information`/`location_information`/`poll`/`game_title`;
 `author` = `from` → `actor` → `author`; `author_id` = `from_id`/`actor_id`;
 `content_hash` = SHA-256 от `{text, media_type, edited_unixtime, photo, file, poll}`;
 service и пустой текст — без чанков/эмбеддингов.
