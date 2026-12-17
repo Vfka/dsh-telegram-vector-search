@@ -13,6 +13,10 @@ const DEFAULT_MAX_TOKENS_PER_REQUEST = 300000
 const DEFAULT_MAX_RETRIES = 3
 const DEFAULT_TIMEOUT_MS = 30000
 
+/** Default query-side instruction for instruction-aware retrieval models (Qwen3). */
+export const DEFAULT_QUERY_INSTRUCTION =
+  'Given a web search query, retrieve relevant passages that answer the query'
+
 /**
  * Conservative token estimate without a tokenizer dependency:
  * roughly two characters per token for mixed Russian/English chat text.
@@ -125,6 +129,7 @@ function normalizeResponse(json, textCount, expectedDimension) {
  *   maxTokensPerRequest?: number,
  *   maxRetries?: number,
  *   timeoutMs?: number,
+ *   queryInstruction?: string,
  *   fetchImpl?: typeof fetch,
  *   sleepImpl?: (ms: number) => Promise<void>,
  *   onUsage?: (usage: { promptTokens: number, totalTokens: number, requests: number }) => void,
@@ -138,7 +143,7 @@ export function createEmbeddingClient(options) {
   const apiKey = typeof options.apiKey === 'string' ? options.apiKey : ''
   const model = typeof options.model === 'string' && options.model.trim() !== ''
     ? options.model.trim()
-    : 'openai/text-embedding-3-small'
+    : 'qwen/qwen3-embedding-8b'
   const dimensions = options.dimensions === undefined || options.dimensions === null
     ? null
     : clampInteger(options.dimensions, null, 1, 100000)
@@ -151,6 +156,9 @@ export function createEmbeddingClient(options) {
   )
   const maxRetries = clampInteger(options.maxRetries, DEFAULT_MAX_RETRIES, 0, 10)
   const timeoutMs = clampInteger(options.timeoutMs, DEFAULT_TIMEOUT_MS, 1, 600000)
+  const queryInstruction = typeof options.queryInstruction === 'string'
+    ? options.queryInstruction.trim()
+    : ''
   const fetchImpl = options.fetchImpl ?? fetch
   const sleepImpl = options.sleepImpl ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)))
   const onUsage = typeof options.onUsage === 'function' ? options.onUsage : null
@@ -280,12 +288,24 @@ export function createEmbeddingClient(options) {
     if (typeof text !== 'string' || text.trim() === '') {
       throw new Error('embedQuery: query must be a non-empty string')
     }
-    const result = await embedTexts([text])
+    const input = queryInstruction === ''
+      ? text
+      : `Instruct: ${queryInstruction}\nQuery: ${text}`
+    const result = await embedTexts([input])
     return result.vectors[0]
   }
 
   return {
-    config: { baseUrl, model, dimensions, batchSize, maxTokensPerRequest, maxRetries, timeoutMs },
+    config: {
+      baseUrl,
+      model,
+      dimensions,
+      batchSize,
+      maxTokensPerRequest,
+      maxRetries,
+      timeoutMs,
+      queryInstruction,
+    },
     embedTexts,
     embedQuery,
     apiKeyConfigured: apiKey !== '',

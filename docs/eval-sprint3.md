@@ -13,11 +13,11 @@
 локальной заменой `fake/embed-v1` (хешированный bag-of-words, 16 измерений). Она проверяет
 **механику** пайплайна и ранжирования, но **не качество семантики**: такой «semantic» фактически
 является лексическим поиском с шумом. Числа semantic/hybrid ниже нельзя считать оценкой
-`text-embedding-3-small`; для реального замера нужно перезапустить скрипт с ключом:
+выбранной `qwen/qwen3-embedding-8b`; для реального замера нужно перезапустить скрипт с ключом:
 
 ```bash
 OPENROUTER_API_KEY=... node scripts/eval-search.mjs \
-  --contexts none,chat --out docs/eval-sprint3-real.json
+  --contexts none,chat --dimensions 1024 --out docs/eval-sprint3-real.json
 ```
 
 Полные пер-запросные результаты (с id хитов) — в [`eval-sprint3.json`](eval-sprint3.json).
@@ -73,7 +73,9 @@ OPENROUTER_API_KEY=... node scripts/eval-search.mjs \
 
 ## Следующий шаг
 
-Запустить тот же скрипт с `text-embedding-3-small` (и/или `3-large`, BGE-M3) и
+Запустить тот же скрипт с выбранной `qwen/qwen3-embedding-8b` (query-instruction +
+`dimensions=1024`; для сравнения — `baai/bge-m3`, `qwen/qwen3-embedding-4b`,
+`text-embedding-3-large`) и
 зафиксировать реальные метрики, затем подобрать `search.*Weight`, `chunk.context`,
 `embedding.dimensions` и веса слоёв на выборке. До этого пункт «hybrid не уступает
 каждому слою» в SPRINT3 не считается выполненным.

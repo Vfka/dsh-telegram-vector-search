@@ -8,6 +8,7 @@
  * plugin.
  */
 import z from '@deepseek-ai/schemastery'
+import { DEFAULT_QUERY_INSTRUCTION } from './lib/embed.js'
 
 /** Cordis function-plugin name. */
 export const name = 'telegram-chat-archive'
@@ -34,12 +35,13 @@ export const Config = z.object({
   }).default({}),
   embedding: z.object({
     baseUrl: z.string().default('https://openrouter.ai/api/v1'),
-    model: z.string().default('openai/text-embedding-3-small'),
-    dimensions: z.number().default(1536),
+    model: z.string().default('qwen/qwen3-embedding-8b'),
+    dimensions: z.number().default(1024),
+    queryInstruction: z.string().default(DEFAULT_QUERY_INSTRUCTION),
     batchSize: z.number().default(64),
     maxTokensPerRequest: z.number().default(300000),
     messageBatchSize: z.number().default(500),
-    pricePerMillionTokens: z.number().default(0.02),
+    pricePerMillionTokens: z.number().default(0.01),
     maxRetries: z.number().default(3),
     timeoutMs: z.number().default(30000),
   }).default({}),

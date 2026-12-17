@@ -45,6 +45,16 @@
 - OpenAI embeddings: ≤2048 входов и ≤300K токенов на запрос, ≤8192 токенов на вход, пустой
   вход запрещён; `dimensions` сокращает вектор (3-small 1536 → 512/1024); `3-small` $0.02/M,
   `3-large` $0.13/M, MTEB 62.3/64.6.
+- **Выбранная модель (2026-12-18): `qwen/qwen3-embedding-8b`** — OpenRouter $0.01/M
+  (провайдеры Nebius/DeepInfra/PrimeIntellect; SiliconFlow $0.04/M), контекст 32–40k,
+  dim до 4096 (MRL 1024/2048), ruMTEB ~70.6, MTEB Multilingual 70.58, Apache 2.0.
+  Дефолты: `dimensions=1024`, query-instruction для Qwen3
+  (`Instruct: Given a web search query, retrieve relevant passages... \nQuery: ...`);
+  документы/чанки — без инструкции. Запасные: `baai/bge-m3` (1024, 8k, $0.01/M),
+  `qwen/qwen3-embedding-4b` ($0.02/M), `text-embedding-3-small` ($0.02/M, 1536/1024).
+  Курс ЦБ на 18.12.2026 — 83,2852 ₽/$; 500 ₽ ≈ $6.00. Оценка на 500k сообщений
+  (~15–30M токенов): Qwen3-8B ~12,5–25 ₽, 3-large ~162–325 ₽.
+  GigaEmbeddings-3B (ruMTEB ~69.1) отсутствует на OpenRouter; через агрегаторы ~24 ₽/M.
 - Contextual Retrieval (Anthropic): префикс контекста перед эмбеддингом чанка снижает промахи
   на 35% (эмбеддинги), 49% (+BM25), 67% (+reranker) на их данных; у нас — только после замера
   на golden-выборке. Хранить `embed_text` отдельно от `display_text`.

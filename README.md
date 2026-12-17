@@ -32,7 +32,7 @@ UI-секция (приёмка — в [SPRINT1.md](SPRINT1.md), [SPRINT2.md](SP
 |---|---|
 | БД | **Гибрид:** SQLite (`node:sqlite`, FTS5) — система записи (сообщения, индексы, raw-JSON) + **LanceDB** (адаптивный IVF_PQ/cosine) — векторный индекс чанков |
 | Индекс LanceDB | **Адаптивный:** IVF_PQ только при ≥`indexMinRows` (старт 100K чанков) или явном включении; ниже порога — точный скан. После записи — `optimize()`; `fastSearch` не используется |
-| Эмбеддинги | **Только OpenAI-совместимое API** (default: OpenRouter, `openai/text-embedding-3-small`), `dimensions` настраивается, ключ в `ctx.credentials` |
+| Эмбеддинги | **Только OpenAI-совместимое API** (default: OpenRouter, `qwen/qwen3-embedding-8b`, `dimensions=1024`, query-instruction для Qwen3), ключ в `ctx.credentials`; запасные — `baai/bge-m3`, `qwen/qwen3-embedding-4b` |
 | Длинные сообщения | **Чанкинг** (≤600 симв. = 1 чанк; длиннее — окна 400–600 с перекрытием 15%), поиск по чанкам → агрегация до сообщений; опциональный контекстный префикс `embed_text` |
 | Сбой LanceDB | **Жёсткая ошибка без фолбэков** (баннер в UI + ошибка инструмента); ремонт — «Пересобрать индекс»: по векторам самой LanceDB-таблицы (без API) либо переэмбеддинг из SQLite при потере таблицы |
 | Векторы | Только в LanceDB; SQLite хранит сообщения и FTS5; текст чанка в LanceDB не дублируется; re-rank — `refineFactor` по полным векторам (поле `vector` не выбирается) |

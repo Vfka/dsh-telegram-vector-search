@@ -98,7 +98,8 @@ LLM-контекст — только после замера). `display_text` (
 - эталон exact-поиска — `bypassVectorIndex()` (при наличии индекса) или поиск без индекса;
   ANN-индекс при включении должен давать recall@20 не ниже согласованного порога (старт 0.95);
 - A/B-сравнение: `chunk.maxChars` 400/600/1000, `chunk.context` none/chat/topic-author,
-  `embedding.dimensions` 512/1024/1536, модель `3-small` vs `3-large`/альтернатива;
+  `embedding.dimensions` 1024/2048/4096 (Qwen3-8B), модель `Qwen3-8B` vs
+  `Qwen3-4B`/BGE-M3/`text-embedding-3-large`;
 - замеры на чатах 5K / 50K / 300K чанков с индексом и без, чтобы подтвердить `indexMinRows`;
 - оценка качества гибрида: семантика отдельно, FTS5 отдельно, exact отдельно, RRF-гибрид;
   «сырые» `_distance` (1−cos) и BM25-скоры без нормализации/ранговых слияний не складывать;
@@ -236,13 +237,15 @@ service и пустой текст — без чанков/эмбеддинго�
 ### Эмбеддинг-конфигурация (только API)
 
 `embedding.baseUrl` (default `https://openrouter.ai/api/v1`), `embedding.model`
-(default `openai/text-embedding-3-small`), `embedding.dimensions` (default 1536; 512/1024 —
-компромисс диск/качество, проверять на golden-выборке), `embedding.batchSize=64`,
-`embedding.maxTokensPerRequest=300000`, `embedding.maxRetries`.
+(default `qwen/qwen3-embedding-8b` — выбран 2026-12-18: сильный русский, $0.01/M, MRL),
+`embedding.dimensions` (default 1024; 2048 — если golden-выборка покажет просадку качества),
+`embedding.queryInstruction` (default: инструкция Qwen3 для query-стороны, документы — без неё),
+`embedding.batchSize=64`, `embedding.maxTokensPerRequest=300000`, `embedding.maxRetries`.
 **API-ключ — в `ctx.credentials.modifyRecord()`**. Смена модели/размерности → «Переэмбеддить»
 с полным пересчётом (и запросов, и корпуса в одном пространстве).
-Модель выбирается по замеру: `3-small` — дешёвый дефолт, `3-large`/BGE-M3/Qwen3-Embedding —
-кандидаты, если качество на русском/чат-специфике важнее (см. `docs/lancedb-embedding-research.md`).
+Запасные варианты (если Qwen3-8B будет недоступен/нестабилен): `baai/bge-m3` (1024, без
+инструкций) или `qwen/qwen3-embedding-4b`; `text-embedding-3-small` — если нужен строго
+OpenAI. Обоснование выбора и расчёт бюджета — в `docs/lancedb-embedding-research.md`.
 
 ### HTTP-интерфейс (паттерн `uploadFileBinary`, `ctx.connection.fetch.register`, `requestBody: 'streaming'`)
 
@@ -307,7 +310,7 @@ service и пустой текст — без чанков/эмбеддинго�
 
 `dbPath`,
 `lance {enabled=true, dataDir, index:{minRows=100000, distanceType='cosine', numPartitions?, numSubVectors?}, oversampleFactor=10, refineFactor=5}`,
-`embedding {baseUrl, model, dimensions=1536, batchSize=64, maxTokensPerRequest=300000, maxRetries, timeoutMs}`,
+`embedding {baseUrl, model='qwen/qwen3-embedding-8b', dimensions=1024, queryInstruction, batchSize=64, maxTokensPerRequest=300000, maxRetries, timeoutMs}`,
 `import {maxFileBytes, batchSize}`,
 `chunk {maxChars=600, windowChars=500, overlapRatio=0.15, context='none'}`,
 `search {mode='hybrid', rrfK=60, semanticWeight=1.0, keywordWeight=0.8, exactWeight=1.0}`,

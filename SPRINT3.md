@@ -1,7 +1,7 @@
 # Sprint 3 — эмбеддинги, LanceDB и семантический поиск с оценкой
 
 > Статус: **выполнен** (2026-12-18; реальный golden-замер качества на
-> `text-embedding-3-small` требует API-ключа — см. `docs/eval-sprint3.md`).
+> выбранной `qwen/qwen3-embedding-8b` требует API-ключа — см. `docs/eval-sprint3.md`).
 > Определён 2026-12-18. Основание: PLAN.md (этапы 3–4 и «Качество поиска и оценка»),
 > `docs/lancedb-embedding-research.md`, результаты Sprint 2.
 
@@ -46,8 +46,10 @@
    keyword=0.8, exact=1.0; для «точных» запросов exact↑, semantic↓), без сложения
    `_distance` и BM25. Exact-эталон семантики — `bypassVectorIndex()` или таблица без
    индекса.
-7. **Эмбеддинги только через API.** Дефолт: OpenRouter, `openai/text-embedding-3-small`,
-   `dimensions=1536` (512/1024 — кандидаты на замер). Лимиты провайдера: ≤2048 входов и
+7. **Эмбеддинги только через API.** Дефолт: OpenRouter, `qwen/qwen3-embedding-8b`
+   (выбран 2026-12-18), `dimensions=1024` (2048 — если golden-выборка покажет просадку),
+   query-instruction для запроса (документы — без инструкции); запасные — `baai/bge-m3`,
+   `qwen/qwen3-embedding-4b`. Лимиты провайдера: ≤2048 входов и
    ≤300 000 токенов на запрос, ≤8192 токена на вход, пустой вход запрещён. Батчи
    token-aware (дефолт 64 входа), ретраи с backoff, проверка соответствия `data[i].index`.
    Пустые/service сообщения не отправляются. `usage` пишется в `import_runs`.
@@ -139,7 +141,7 @@
 
 **Дата:** 2026-12-18.
 
-**Юнит-тесты:** `node --test test/*.test.mjs` — 56 тестов, 56 pass (включая новые
+**Юнит-тесты:** `node --test test/*.test.mjs` — 57 тестов, 57 pass (включая новые
 `db-v2`, `chunk-context`, `embed`, `lance`, `search`, `import-embed`), 0 fail.
 
 **Проверка Sprint 3:** `node scripts/verify-sprint3.mjs` — `status: ok`: импорт 100
@@ -155,7 +157,7 @@ SQLite и Lance. `node scripts/verify-sprint2.mjs` — `status: ok` (регре�
 выполнен с локальным fake-эмбеддингом (API-ключа в окружении нет), поэтому semantic
 цифры — проверка механики, не качества модели. Exact vs ANN top-20 overlap: 0.989
 (none) / 0.996 (chat); на 4 611 строках ANN не ускорил поиск, что подтверждает
-адаптивный порог `indexMinRows=100000`. Реальный замер с `text-embedding-3-small`
+адаптивный порог `indexMinRows=100000`. Реальный замер с `qwen/qwen3-embedding-8b`
 остаётся открытым пунктом (команда в отчёте).
 
 **Отклонения и уточнения:**

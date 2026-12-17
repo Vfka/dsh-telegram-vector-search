@@ -161,7 +161,7 @@ function resolveLanceStore(options, config) {
 
 function embeddingProfile(client, config) {
   const embeddingConfig = config.embedding ?? {}
-  const model = client?.config?.model ?? embeddingConfig.model ?? 'openai/text-embedding-3-small'
+  const model = client?.config?.model ?? embeddingConfig.model ?? 'qwen/qwen3-embedding-8b'
   const configured = Number(client?.config?.dimensions ?? embeddingConfig.dimensions ?? 0)
   const configuredDim = Number.isInteger(configured) && configured > 0 ? configured : null
   const price = Number(embeddingConfig.pricePerMillionTokens ?? 0)

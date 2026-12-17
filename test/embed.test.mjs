@@ -106,6 +106,26 @@ test('embedding client respects response index order and usage', async () => {
   })
 })
 
+test('embedding client applies queryInstruction only to embedQuery', async () => {
+  await withServer((body) => embeddings(body), async ({ baseUrl, requests }) => {
+    const client = createEmbeddingClient({
+      baseUrl,
+      apiKey: 'k',
+      model: 'qwen/qwen3-embedding-8b',
+      dimensions: 4,
+      queryInstruction: 'Given a web search query, retrieve relevant passages that answer the query',
+    })
+    await client.embedQuery('какой сектор выбрать')
+    await client.embedTexts(['документ для индексации'])
+    assert.equal(
+      requests[0].body.input[0],
+      'Instruct: Given a web search query, retrieve relevant passages that answer the query\n' +
+        'Query: какой сектор выбрать',
+    )
+    assert.equal(requests[1].body.input[0], 'документ для индексации')
+  })
+})
+
 test('embedding client retries 429 with Retry-After and 5xx', async () => {
   let calls = 0
   await withServer((body) => {

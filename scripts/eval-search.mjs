@@ -3,7 +3,7 @@
 //
 // Usage:
 //   node scripts/eval-search.mjs --contexts none,chat
-//   OPENROUTER_API_KEY=... node scripts/eval-search.mjs --model openai/text-embedding-3-small
+//   OPENROUTER_API_KEY=... node scripts/eval-search.mjs
 //
 // Without an API key the script uses a deterministic hashed bag-of-words
 // embedding (pipeline/ranking smoke test, not a semantic-quality benchmark).
@@ -14,7 +14,7 @@ import { openDatabase } from '../dsh-telegram-archive/lib/db.js'
 import { runImport } from '../dsh-telegram-archive/lib/import.js'
 import { LanceStore } from '../dsh-telegram-archive/lib/lance.js'
 import { searchMessages } from '../dsh-telegram-archive/lib/search.js'
-import { createEmbeddingClient } from '../dsh-telegram-archive/lib/embed.js'
+import { createEmbeddingClient, DEFAULT_QUERY_INSTRUCTION } from '../dsh-telegram-archive/lib/embed.js'
 import { createFakeEmbeddingClient } from '../test/fake-embedding.mjs'
 
 const args = process.argv.slice(2)
@@ -30,8 +30,8 @@ const sampleFile = String(arg('sample', 'samples/sheregesh-questions-small.json'
 const contexts = String(arg('contexts', 'none')).split(',').map((value) => value.trim()).filter(Boolean)
 const apiKey = String(arg('api-key', process.env.OPENROUTER_API_KEY ?? ''))
 const baseUrl = String(arg('base-url', 'https://openrouter.ai/api/v1'))
-const model = String(arg('model', 'openai/text-embedding-3-small'))
-const dimensions = Number(arg('dimensions', apiKey === '' ? 16 : 1536))
+const model = String(arg('model', 'qwen/qwen3-embedding-8b'))
+const dimensions = Number(arg('dimensions', apiKey === '' ? 16 : 1024))
 const topK = Number(arg('top-k', 20))
 const outFile = arg('out', '')
 const batchSize = Number(arg('batch-size', 1000))
@@ -48,6 +48,7 @@ function makeClient() {
     apiKey,
     model,
     dimensions,
+    queryInstruction: String(arg('query-instruction', DEFAULT_QUERY_INSTRUCTION)),
     batchSize: 64,
   })
 }
