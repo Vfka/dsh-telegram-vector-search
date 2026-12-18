@@ -33,6 +33,36 @@ function addMessage(exportData, id, text) {
   })
 }
 
+test('import forwards the abort signal to the embedding client', async () => {
+  const workspace = createArchiveWorkspace()
+  try {
+    const config = workspace.config()
+    const fake = createFakeEmbeddingClient({ dimensions: 16 })
+    const received = []
+    const client = {
+      ...fake,
+      async embedTexts(texts, options) {
+        received.push(options)
+        return fake.embedTexts(texts)
+      },
+    }
+    const controller = new AbortController()
+    const result = await runImport(workspace.db, topicExport, {
+      config,
+      embeddingClient: client,
+      batchSize: 20,
+      signal: controller.signal,
+    })
+    assert.equal(result.status, 'done', result.error ?? '')
+    assert.ok(received.length > 0)
+    for (const options of received) {
+      assert.equal(options.signal, controller.signal)
+    }
+  } finally {
+    workspace.cleanup()
+  }
+})
+
 test('import embeds chunks and stores usage metadata', async () => {
   const workspace = createArchiveWorkspace()
   try {

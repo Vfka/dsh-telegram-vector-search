@@ -7,7 +7,12 @@
  */
 import { openDatabase, resolveDbPath } from './db.js'
 import { LanceStore } from './lance.js'
-import { createEmbeddingClient, DEFAULT_QUERY_INSTRUCTION } from './embed.js'
+import {
+  createEmbeddingClient,
+  DEFAULT_EMBEDDING_CONCURRENCY,
+  DEFAULT_QUERY_INSTRUCTION,
+  MAX_EMBEDDING_CONCURRENCY,
+} from './embed.js'
 import {
   deleteChat,
   peek,
@@ -36,6 +41,7 @@ const EMBEDDING_FIELDS = [
   'queryInstruction',
   'batchSize',
   'maxTokensPerRequest',
+  'concurrency',
   'pricePerMillionTokens',
   'maxRetries',
   'timeoutMs',
@@ -77,6 +83,10 @@ export function materializeConfig(config, overrides = {}) {
     queryInstruction: String(pick(embeddingRaw, 'queryInstruction', DEFAULT_QUERY_INSTRUCTION)),
     batchSize: numberOr(pick(embeddingRaw, 'batchSize', 64), 64),
     maxTokensPerRequest: numberOr(pick(embeddingRaw, 'maxTokensPerRequest', 300000), 300000),
+    concurrency: numberOr(
+      pick(embeddingRaw, 'concurrency', DEFAULT_EMBEDDING_CONCURRENCY),
+      DEFAULT_EMBEDDING_CONCURRENCY,
+    ),
     messageBatchSize: numberOr(pick(embeddingRaw, 'messageBatchSize', 500), 500),
     pricePerMillionTokens: numberOr(pick(embeddingRaw, 'pricePerMillionTokens', 0.01), 0.01),
     maxRetries: numberOr(pick(embeddingRaw, 'maxRetries', 3), 3),
@@ -172,6 +182,7 @@ function validateSettingsPatch(patch) {
         dimensions: [1, 8192],
         batchSize: [1, 2048],
         maxTokensPerRequest: [1, 300000],
+        concurrency: [1, MAX_EMBEDDING_CONCURRENCY],
         pricePerMillionTokens: [0, 1000],
         maxRetries: [0, 10],
         timeoutMs: [1, 600000],
@@ -181,7 +192,8 @@ function validateSettingsPatch(patch) {
         throw new AppError('invalid_settings', `${field} must be between ${min} and ${max}`, 400)
       }
       updates[field] = field === 'dimensions' || field === 'batchSize' ||
-        field === 'maxTokensPerRequest' || field === 'maxRetries' || field === 'timeoutMs'
+        field === 'maxTokensPerRequest' || field === 'concurrency' ||
+        field === 'maxRetries' || field === 'timeoutMs'
         ? Math.trunc(number)
         : number
     }

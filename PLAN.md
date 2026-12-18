@@ -241,7 +241,9 @@ service и пустой текст — без чанков/эмбеддинго�
 (default `qwen/qwen3-embedding-8b` — выбран 2026-12-18: сильный русский, $0.01/M, MRL),
 `embedding.dimensions` (default 1024; 2048 — если golden-выборка покажет просадку качества),
 `embedding.queryInstruction` (default: инструкция Qwen3 для query-стороны, документы — без неё),
-`embedding.batchSize=64`, `embedding.maxTokensPerRequest=300000`, `embedding.maxRetries`.
+`embedding.batchSize=64`, `embedding.maxTokensPerRequest=300000`, `embedding.maxRetries`,
+`embedding.concurrency=4` (параллельные HTTP-запросы; потолок 32, общая пауза при 429).
+Параллелится только API: SQLite и LanceDB остаются однописательными.
 **API-ключ — в `ctx.credentials.modifyRecord()`**. Смена модели/размерности → «Переэмбеддить»
 с полным пересчётом (и запросов, и корпуса в одном пространстве).
 Запасные варианты (если Qwen3-8B будет недоступен/нестабилен): `baai/bge-m3` (1024, без

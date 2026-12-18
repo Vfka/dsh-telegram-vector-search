@@ -60,6 +60,7 @@ window.__ModuleLoader__.load({
       dimensions: 'Vector dimensions',
       queryInstruction: 'Query instruction',
       batchSize: 'Batch size',
+      concurrency: 'Concurrent requests',
       apiKey: 'API key',
       apiKeyConfigured: 'configured',
       apiKeyNotConfigured: 'not configured',
@@ -123,6 +124,7 @@ window.__ModuleLoader__.load({
       dimensions: '向量维度',
       queryInstruction: '查询指令',
       batchSize: '批量大小',
+      concurrency: '并发请求数',
       apiKey: 'API 密钥',
       apiKeyConfigured: '已配置',
       apiKeyNotConfigured: '未配置',
@@ -186,6 +188,7 @@ window.__ModuleLoader__.load({
       dimensions: 'Размерность вектора',
       queryInstruction: 'Инструкция запроса',
       batchSize: 'Размер батча',
+      concurrency: 'Параллельных запросов',
       apiKey: 'API-ключ',
       apiKeyConfigured: 'задан',
       apiKeyNotConfigured: 'не задан',
@@ -400,6 +403,7 @@ window.__ModuleLoader__.load({
             dimensions: String(result.settings.dimensions),
             queryInstruction: result.settings.queryInstruction ?? '',
             batchSize: String(result.settings.batchSize),
+            concurrency: String(result.settings.concurrency ?? 4),
           } : null)
           setApiKeyInfo(result.apiKey ?? { configured: false, writable: true })
         } catch (caught) {
@@ -612,6 +616,7 @@ window.__ModuleLoader__.load({
             dimensions: Number(settingsForm.dimensions),
             queryInstruction: settingsForm.queryInstruction,
             batchSize: Number(settingsForm.batchSize),
+            concurrency: Number(settingsForm.concurrency),
           }
           if (apiKeyInput.trim() !== '') payload.apiKey = apiKeyInput.trim()
           const result = await api('/api/tg-archive/settings', {
@@ -626,6 +631,7 @@ window.__ModuleLoader__.load({
             dimensions: String(result.settings.dimensions),
             queryInstruction: result.settings.queryInstruction ?? '',
             batchSize: String(result.settings.batchSize),
+            concurrency: String(result.settings.concurrency ?? 4),
           } : null)
           setApiKeyInfo(result.apiKey ?? apiKeyInfo)
           setApiKeyInput('')
@@ -919,6 +925,18 @@ window.__ModuleLoader__.load({
                   min: 1,
                   value: settingsForm.batchSize,
                   onChange: updateSettingField('batchSize'),
+                }),
+              ),
+              h(
+                Field,
+                { label: t('concurrency'), style: styles.settingsField },
+                h('input', {
+                  style: styles.input,
+                  type: 'number',
+                  min: 1,
+                  max: 32,
+                  value: settingsForm.concurrency,
+                  onChange: updateSettingField('concurrency'),
                 }),
               ),
               h(

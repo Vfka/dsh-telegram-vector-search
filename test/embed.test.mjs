@@ -194,3 +194,94 @@ test('embedding client rejects empty input and malformed response', async () => 
     await assert.rejects(() => client.embedTexts(['a']), /dimension mismatch/)
   })
 })
+
+test('embedding client processes batches concurrently and preserves order', async () => {
+  let active = 0
+  let maxActive = 0
+  await withServer(async (body) => {
+    active += 1
+    if (active > maxActive) maxActive = active
+    await new Promise((resolve) => setTimeout(resolve, 60))
+    active -= 1
+    return embeddings(body)
+  }, async ({ baseUrl }) => {
+    const client = createEmbeddingClient({
+      baseUrl,
+      apiKey: 'k',
+      model: 'm',
+      dimensions: 4,
+      batchSize: 1,
+      concurrency: 3,
+    })
+    const texts = ['a', 'bbb', 'ccccc', 'ddddddd', 'eeeeeeeee', 'fffffffffff']
+    const result = await client.embedTexts(texts)
+    assert.equal(result.requests, 6)
+    assert.equal(result.vectors.length, 6)
+    assert.ok(maxActive >= 2, `expected concurrent requests, got ${maxActive}`)
+    assert.ok(maxActive <= 3, `expected at most 3 concurrent requests, got ${maxActive}`)
+    for (let index = 0; index < texts.length; index += 1) {
+      assert.equal(result.vectors[index][0], texts[index].length / 10)
+    }
+  })
+})
+
+test('embedding client aborts in-flight requests without retrying', async () => {
+  let requests = 0
+  await withServer(async (body) => {
+    requests += 1
+    await new Promise((resolve) => setTimeout(resolve, 150))
+    return embeddings(body)
+  }, async ({ baseUrl }) => {
+    const client = createEmbeddingClient({
+      baseUrl,
+      apiKey: 'k',
+      model: 'm',
+      dimensions: 4,
+      batchSize: 1,
+      concurrency: 2,
+      maxRetries: 3,
+    })
+    const controller = new AbortController()
+    const pending = client.embedTexts(['a', 'bb', 'ccc', 'dddd'], { signal: controller.signal })
+    setTimeout(() => controller.abort(), 30)
+    await assert.rejects(pending, (error) => error?.name === 'AbortError')
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    assert.ok(requests <= 2, `expected no new requests after abort, got ${requests}`)
+  })
+})
+
+test('embedding client pauses concurrent workers after a 429', async () => {
+  let calls = 0
+  const successAt = []
+  await withServer(async (body) => {
+    calls += 1
+    if (calls === 1) {
+      return {
+        status: 429,
+        headers: { 'retry-after': '0.05' },
+        body: { error: 'slow down' },
+      }
+    }
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    successAt.push(Date.now())
+    return embeddings(body)
+  }, async ({ baseUrl }) => {
+    const client = createEmbeddingClient({
+      baseUrl,
+      apiKey: 'k',
+      model: 'm',
+      dimensions: 4,
+      batchSize: 1,
+      concurrency: 2,
+      maxRetries: 1,
+    })
+    const result = await client.embedTexts(['a', 'bb', 'ccc'])
+    assert.equal(result.vectors.length, 3)
+    assert.equal(calls, 4)
+    assert.equal(successAt.length, 3)
+    assert.ok(
+      successAt[1] - successAt[0] >= 20,
+      `expected retry after the 429 pause, delta=${successAt[1] - successAt[0]}`,
+    )
+  })
+})

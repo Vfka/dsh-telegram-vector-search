@@ -194,6 +194,7 @@ test('volatile embedding fields materialize into plain service config', () => {
   assert.equal(materialized.embedding.dimensions, 1024)
   assert.equal(typeof materialized.embedding.queryInstruction, 'string')
   assert.equal(materialized.embedding.maxTokensPerRequest, 300000)
+  assert.equal(materialized.embedding.concurrency, 4)
 })
 
 test('settings routes persist volatile fields and credentials without leaking the key', async () => {
@@ -211,6 +212,7 @@ test('settings routes persist volatile fields and credentials without leaking th
       dimensions: 8,
       queryInstruction: 'find messages',
       batchSize: 32,
+      concurrency: 8,
       apiKey: 'super-secret-key',
     })
     assert.equal(updated.status, 200)
@@ -218,6 +220,7 @@ test('settings routes persist volatile fields and credentials without leaking th
     assert.equal(updated.body.settings.model, 'fake/embed-v2')
     assert.equal(updated.body.settings.dimensions, 8)
     assert.equal(updated.body.settings.queryInstruction, 'find messages')
+    assert.equal(updated.body.settings.concurrency, 8)
     assert.equal(updated.body.apiKey.configured, true)
     assert.equal(ctx.edits.length, 1)
     assert.equal(ctx.credentials.record.kind, 'api-key')
@@ -235,6 +238,10 @@ test('settings routes persist volatile fields and credentials without leaking th
     assert.equal(invalid.status, 400)
     assert.equal(invalid.body.ok, false)
     assert.equal(invalid.body.error.code, 'invalid_settings')
+
+    const invalidConcurrency = await callJson(ctx.routes, '/api/tg-archive/settings', 'POST', { concurrency: 0 })
+    assert.equal(invalidConcurrency.status, 400)
+    assert.equal(invalidConcurrency.body.error.code, 'invalid_settings')
 
     const cleared = await callJson(ctx.routes, '/api/tg-archive/settings', 'POST', { apiKey: null })
     assert.equal(cleared.status, 200)

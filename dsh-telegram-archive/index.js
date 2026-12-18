@@ -8,7 +8,7 @@
  * plugin.
  */
 import z from '@deepseek-ai/schemastery'
-import { DEFAULT_QUERY_INSTRUCTION } from './lib/embed.js'
+import { DEFAULT_EMBEDDING_CONCURRENCY, DEFAULT_QUERY_INSTRUCTION } from './lib/embed.js'
 import { createRoutes } from './lib/routes.js'
 import { TelegramArchiveService } from './lib/service.js'
 import { createArchiveTools } from './lib/tools.js'
@@ -44,6 +44,7 @@ export const Config = z.object({
     queryInstruction: z.string().default(DEFAULT_QUERY_INSTRUCTION).volatile(),
     batchSize: z.number().default(64).volatile(),
     maxTokensPerRequest: z.number().default(300000).volatile(),
+    concurrency: z.number().default(DEFAULT_EMBEDDING_CONCURRENCY).volatile(),
     messageBatchSize: z.number().default(500),
     pricePerMillionTokens: z.number().default(0.01).volatile(),
     maxRetries: z.number().default(3).volatile(),

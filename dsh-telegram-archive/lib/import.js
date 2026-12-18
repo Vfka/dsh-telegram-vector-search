@@ -290,7 +290,10 @@ async function runEmbeddingPhase(db, store, client, chat, options) {
     const chunkRecords = buildRows(items)
     let result = null
     if (chunkRecords.length > 0) {
-      result = await client.embedTexts(chunkRecords.map((chunk) => chunk.embedText))
+      result = await client.embedTexts(
+        chunkRecords.map((chunk) => chunk.embedText),
+        { signal },
+      )
       if (!Array.isArray(result.vectors) || result.vectors.length !== chunkRecords.length) {
         throw new Error('embedding client returned an unexpected number of vectors')
       }

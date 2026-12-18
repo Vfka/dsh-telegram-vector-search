@@ -13,6 +13,10 @@ const DEFAULT_MAX_TOKENS_PER_REQUEST = 300000
 const DEFAULT_MAX_RETRIES = 3
 const DEFAULT_TIMEOUT_MS = 30000
 
+/** Default and maximum number of concurrent embedding requests. */
+export const DEFAULT_EMBEDDING_CONCURRENCY = 4
+export const MAX_EMBEDDING_CONCURRENCY = 32
+
 /** Default query-side instruction for instruction-aware retrieval models (Qwen3). */
 export const DEFAULT_QUERY_INSTRUCTION =
   'Given a web search query, retrieve relevant passages that answer the query'
@@ -37,6 +41,23 @@ function normalizeBaseUrl(value) {
   const base = typeof value === 'string' && value.trim() !== '' ? value.trim() : ''
   if (base === '') throw new Error('embedding.baseUrl is empty')
   return base.replace(/\/+$/, '')
+}
+
+function abortError(signal) {
+  const reason = signal?.reason
+  if (reason !== undefined && reason !== null) return reason
+  const error = new Error('embedding aborted')
+  error.name = 'AbortError'
+  error.code = 'ABORTED'
+  return error
+}
+
+function requestSignal(timeoutMs, signal) {
+  const timeout = timeoutMs > 0 ? AbortSignal.timeout(timeoutMs) : null
+  if (timeout !== null && signal !== undefined && signal !== null) {
+    return AbortSignal.any([signal, timeout])
+  }
+  return signal ?? timeout
 }
 
 function retryAfterMs(response) {
@@ -130,6 +151,7 @@ function normalizeResponse(json, textCount, expectedDimension) {
  *   maxRetries?: number,
  *   timeoutMs?: number,
  *   queryInstruction?: string,
+ *   concurrency?: number,
  *   fetchImpl?: typeof fetch,
  *   sleepImpl?: (ms: number) => Promise<void>,
  *   onUsage?: (usage: { promptTokens: number, totalTokens: number, requests: number }) => void,
@@ -156,6 +178,12 @@ export function createEmbeddingClient(options) {
   )
   const maxRetries = clampInteger(options.maxRetries, DEFAULT_MAX_RETRIES, 0, 10)
   const timeoutMs = clampInteger(options.timeoutMs, DEFAULT_TIMEOUT_MS, 1, 600000)
+  const concurrency = clampInteger(
+    options.concurrency,
+    DEFAULT_EMBEDDING_CONCURRENCY,
+    1,
+    MAX_EMBEDDING_CONCURRENCY,
+  )
   const queryInstruction = typeof options.queryInstruction === 'string'
     ? options.queryInstruction.trim()
     : ''
@@ -163,11 +191,28 @@ export function createEmbeddingClient(options) {
   const sleepImpl = options.sleepImpl ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)))
   const onUsage = typeof options.onUsage === 'function' ? options.onUsage : null
 
-  async function callBatch(texts) {
+  // Shared 429 gate: one rate-limited request pauses every worker.
+  let pauseUntil = 0
+
+  async function waitForPause(signal) {
+    for (;;) {
+      if (signal?.aborted) throw abortError(signal)
+      const delay = pauseUntil - Date.now()
+      if (delay <= 0) return
+      await sleepImpl(delay)
+    }
+  }
+
+  function pauseAll(ms) {
+    const until = Date.now() + Math.max(0, Number(ms) || 0)
+    if (until > pauseUntil) pauseUntil = until
+  }
+
+  async function callBatch(texts, signal) {
     if (apiKey === '') throw new Error('embedding API key is not configured')
     const payload = { model, input: texts, encoding_format: 'float' }
     if (dimensions !== null) payload.dimensions = dimensions
-    const signal = timeoutMs > 0 ? AbortSignal.timeout(timeoutMs) : undefined
+    const combined = requestSignal(timeoutMs, signal)
     const response = await fetchImpl(`${baseUrl}/embeddings`, {
       method: 'POST',
       headers: {
@@ -175,7 +220,7 @@ export function createEmbeddingClient(options) {
         Authorization: `Bearer ${apiKey}`,
       },
       body: JSON.stringify(payload),
-      signal,
+      signal: combined,
     })
     if (!response.ok) {
       let body = ''
@@ -204,16 +249,19 @@ export function createEmbeddingClient(options) {
     return normalizeResponse(json, texts.length, dimensions)
   }
 
-  async function embedBatchWithRetry(texts) {
+  async function embedBatchWithRetry(texts, signal) {
     let attempt = 0
     for (;;) {
+      if (signal?.aborted) throw abortError(signal)
+      await waitForPause(signal)
       try {
-        return await callBatch(texts)
+        return await callBatch(texts, signal)
       } catch (error) {
+        if (signal?.aborted) throw abortError(signal)
         if (error?.tokenLimit === true && texts.length > 1) {
           const middle = Math.floor(texts.length / 2)
-          const left = await embedBatchWithRetry(texts.slice(0, middle))
-          const right = await embedBatchWithRetry(texts.slice(middle))
+          const left = await embedBatchWithRetry(texts.slice(0, middle), signal)
+          const right = await embedBatchWithRetry(texts.slice(middle), signal)
           return {
             vectors: [...left.vectors, ...right.vectors],
             promptTokens: left.promptTokens + right.promptTokens,
@@ -229,7 +277,13 @@ export function createEmbeddingClient(options) {
           error?.cause?.code === 'ECONNRESET'
         if (!retryable || attempt >= maxRetries) throw error
         const delay = error.retryAfterMs ?? Math.min(30000, 500 * 2 ** attempt)
-        await sleepImpl(delay)
+        if (error?.status === 429) {
+          pauseAll(delay)
+          if (delay > 0) await waitForPause(signal)
+          else await sleepImpl(0)
+        } else {
+          await sleepImpl(delay)
+        }
         attempt += 1
       }
     }
@@ -262,19 +316,52 @@ export function createEmbeddingClient(options) {
   }
 
   /**
-   * Embed an array of non-empty strings, preserving input order.
+   * Embed an array of non-empty strings, preserving input order. Batches are
+   * sent through a fixed-size worker pool; one 429 pauses the whole pool.
    * @param {string[]} texts
+   * @param {{ signal?: AbortSignal }} [options]
    * @returns {Promise<{ vectors: number[][], promptTokens: number, totalTokens: number, requests: number }>}
    */
-  async function embedTexts(texts) {
+  async function embedTexts(texts, options = {}) {
     if (!Array.isArray(texts)) throw new TypeError('embedTexts: expected an array of strings')
     if (texts.length === 0) return { vectors: [], promptTokens: 0, totalTokens: 0, requests: 0 }
+    const signal = options?.signal
+    if (signal?.aborted) throw abortError(signal)
     const batches = makeBatches(texts)
+
+    const results = new Array(batches.length)
+    const failure = new AbortController()
+    const combined = signal !== undefined && signal !== null
+      ? AbortSignal.any([signal, failure.signal])
+      : failure.signal
+    let nextIndex = 0
+    let firstError = null
+
+    async function worker() {
+      for (;;) {
+        if (combined.aborted) throw abortError(combined)
+        const index = nextIndex
+        nextIndex += 1
+        if (index >= batches.length) return
+        try {
+          results[index] = await embedBatchWithRetry(batches[index], combined)
+        } catch (error) {
+          if (firstError === null && !signal?.aborted) firstError = error
+          if (!failure.signal.aborted) failure.abort()
+          throw error
+        }
+      }
+    }
+
+    const workerCount = Math.min(concurrency, batches.length)
+    await Promise.allSettled(Array.from({ length: workerCount }, () => worker()))
+    if (signal?.aborted) throw abortError(signal)
+    if (firstError !== null) throw firstError
+
     const vectors = []
     let promptTokens = 0
     let totalTokens = 0
-    for (const batch of batches) {
-      const result = await embedBatchWithRetry(batch)
+    for (const result of results) {
       vectors.push(...result.vectors)
       promptTokens += result.promptTokens
       totalTokens += result.totalTokens
@@ -303,6 +390,7 @@ export function createEmbeddingClient(options) {
       batchSize,
       maxTokensPerRequest,
       maxRetries,
+      concurrency,
       timeoutMs,
       queryInstruction,
     },
