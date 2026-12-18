@@ -1,5 +1,5 @@
 /**
- * Host-side application service for the Telegram Chat Archive plugin.
+ * Host-side application service for the Telegram Vector Search plugin.
  *
  * HTTP routes and (later) agent tools call this one service. It owns the
  * SQLite archive, the derived LanceDB store, the single-writer job queue,

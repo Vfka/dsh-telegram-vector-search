@@ -1,8 +1,26 @@
 {
-  "name": "@local/dsh-telegram-archive",
+  "name": "@vfka/dsh-telegram-vector-search",
   "version": "0.1.0",
   "private": true,
-  "description": "Telegram Chat Archive: imports Telegram chat exports and searches them by meaning and by keyword.",
+  "description": "Telegram Vector Search: imports Telegram chat exports into SQLite + LanceDB and searches them by meaning (vector search), keyword and exact phrase, with agent tools for DSH.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Vfka/dsh-telegram-vector-search.git"
+  },
+  "homepage": "https://github.com/Vfka/dsh-telegram-vector-search#readme",
+  "bugs": {
+    "url": "https://github.com/Vfka/dsh-telegram-vector-search/issues"
+  },
+  "keywords": [
+    "dsh",
+    "deepseek-harness",
+    "telegram",
+    "vector-search",
+    "semantic-search",
+    "archive",
+    "lancedb",
+    "embeddings"
+  ],
   "type": "module",
   "main": "index.js",
   "exports": {

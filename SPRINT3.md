@@ -131,7 +131,7 @@
 
 ## Артефакты спринта
 
-- `dsh-telegram-archive/lib/{embed,lance,search}.js`, обновления `lib/{db,chunk,import}.js`
+- `dsh-telegram-vector-search/lib/{embed,lance,search}.js`, обновления `lib/{db,chunk,import}.js`
 - `eval/queries.json`, `scripts/eval-search.mjs`, `scripts/verify-sprint3.mjs`
 - `docs/eval-sprint3.md`
 - Юнит-тесты в `test/`

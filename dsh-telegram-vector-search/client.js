@@ -1,12 +1,12 @@
 /**
- * Browser half of the Telegram Chat Archive bundle.
+ * Browser half of the Telegram Vector Search bundle.
  *
  * Settings section for importing Telegram exports, tracking jobs, managing
  * chats and configuring embeddings. All application logic lives in the Host
  * service; this module only renders state and calls the authenticated routes.
  */
 window.__ModuleLoader__.load({
-  id: '@local/dsh-telegram-archive',
+  id: '@vfka/dsh-telegram-vector-search',
   factory(require) {
     const React = require('react')
     const h = React.createElement
@@ -15,8 +15,8 @@ window.__ModuleLoader__.load({
     const NS = 'telegramArchive'
 
     const en = {
-      nav: 'Telegram archive',
-      heading: 'Telegram chat archive',
+      nav: 'Telegram Vector Search',
+      heading: 'Telegram Vector Search',
       refresh: 'Refresh',
       chatsTitle: 'Imported chats',
       noChats: 'No chats imported yet.',
@@ -95,8 +95,8 @@ window.__ModuleLoader__.load({
       phase_verify: 'verifying index',
     }
     const zh = {
-      nav: 'Telegram 存档',
-      heading: 'Telegram 聊天存档',
+      nav: 'Telegram Vector Search',
+      heading: 'Telegram Vector Search',
       refresh: '刷新',
       chatsTitle: '已导入聊天',
       noChats: '尚未导入聊天。',
@@ -175,8 +175,8 @@ window.__ModuleLoader__.load({
       phase_verify: '校验索引',
     }
     const ru = {
-      nav: 'Telegram-архив',
-      heading: 'Архив чатов Telegram',
+      nav: 'Telegram Vector Search',
+      heading: 'Telegram Vector Search',
       refresh: 'Обновить',
       chatsTitle: 'Импортированные чаты',
       noChats: 'Чатов пока нет.',

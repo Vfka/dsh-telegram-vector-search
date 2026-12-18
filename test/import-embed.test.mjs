@@ -8,8 +8,8 @@ import {
   rebuildChatIndex,
   reembedChat,
   runImport,
-} from '../dsh-telegram-archive/lib/import.js'
-import { LanceStore } from '../dsh-telegram-archive/lib/lance.js'
+} from '../dsh-telegram-vector-search/lib/import.js'
+import { LanceStore } from '../dsh-telegram-vector-search/lib/lance.js'
 
 const topicExport = JSON.parse(readFileSync(new URL('../fixtures/result-topic.json', import.meta.url)))
 

@@ -1,9 +1,9 @@
-# Telegram Chat Archive — плагин для DeepSeek Harness (DSH)
+# Telegram Vector Search — плагин для DeepSeek Harness (DSH)
 
 Проект плагина DSH: импорт JSON-выгрузок Telegram-чатов, раскладка в локальную БД
 с полнотекстовым и семантическим поиском, инструменты для агента.
 
-**Статус:** Sprint 1–6 выполнены (этапы 1–6 плана). В `dsh-telegram-archive/lib/`
+**Статус:** Sprint 1–6 выполнены (этапы 1–6 плана). В `dsh-telegram-vector-search/lib/`
 готовы SQLite-слой schema v2, парсер, чанкинг, ссылки на сообщения, job импорта,
 клиент эмбеддингов, слой LanceDB с адаптивным индексом и все слои поиска
 (semantic/keyword/exact/hybrid). Golden-оценка проведена на реальной
@@ -52,7 +52,7 @@ Sprint 6 добавил параллельные запросы к API эмбе�
 
 ## Как продолжить
 
-В воркспейсе уже создана **сессия-затравка** («Проект Telegram Chat Archive:
+В воркспейсе уже создана **сессия-затравка** («Проект Telegram Vector Search:
 подтверждение готовности…») с первым сообщением и ответом агента — можно просто
 открыть её в сайдбаре и продолжить. Для повторного посева есть
 `scripts/seed_session.py` (owner-RPC: `session/create` + `session/prompt`).

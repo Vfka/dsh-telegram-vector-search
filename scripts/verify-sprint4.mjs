@@ -6,8 +6,8 @@ import { createServer } from 'node:http'
 import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { TelegramArchiveService } from '../dsh-telegram-archive/lib/service.js'
-import { createRoutes } from '../dsh-telegram-archive/lib/routes.js'
+import { TelegramArchiveService } from '../dsh-telegram-vector-search/lib/service.js'
+import { createRoutes } from '../dsh-telegram-vector-search/lib/routes.js'
 import { fakeVector } from '../test/fake-embedding.mjs'
 
 const root = new URL('..', import.meta.url)

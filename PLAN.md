@@ -1,4 +1,4 @@
-# План: плагин DSH «Telegram Chat Archive» (SQLite + LanceDB) + локальный рендерер mermaid
+# План: плагин DSH «Telegram Vector Search» (SQLite + LanceDB) + локальный рендерер mermaid
 
 > Версия плана от 2026-12-17, согласована в чате (план-режим). Этапы 1–6 выполнены
 > (Sprint 1–5, 2026-12-18); текущий статус и приёмка — в SPRINT1.md — SPRINT5.md.
@@ -7,7 +7,7 @@
 > текст чанка без дублирования в LanceDB, контекстный префикс `embed_text`, golden-оценка
 > качества. Подробности — `docs/lancedb-embedding-research.md`; задачи — SPRINT3.md.
 
-## Часть 1. Плагин «Telegram Chat Archive»
+## Часть 1. Плагин «Telegram Vector Search»
 
 ### Цель
 
@@ -160,15 +160,15 @@ CREATE TABLE import_runs (
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT);  -- schema_version=2 (Sprint 3), chunker_version, embed_context_version
 ```
 
-### Структура бандла (каталог `dsh-telegram-archive/` в воркспейсе)
+### Структура бандла (каталог `dsh-telegram-vector-search/` в воркспейсе)
 
 ```
-dsh-telegram-archive/
-  package.json          # name @local/dsh-telegram-archive; engines.dsh "^0.3.0-rc.1";
+dsh-telegram-vector-search/
+  package.json          # name @vfka/dsh-telegram-vector-search; engines.dsh "^0.3.0-rc.1";
                         # dependencies: @lancedb/lancedb 0.42.1, @lancedb/lancedb-linux-x64-gnu 0.42.1,
                         #   apache-arrow 21.2.0 (подтверждённая peer-зависимость), @deepseek-ai/schemastery ~3.20.0;
                         # dsh.bundle.patch; dsh.client {platform:web, immediately:true, inject:[...]}
-  cordis.patch.yml      # insert row: id telegram-chat-archive, name '@local/dsh-telegram-archive'
+  cordis.patch.yml      # insert row: id telegram-chat-archive, name '@vfka/dsh-telegram-vector-search'
   index.js              # хост: apply(ctx, config) + Config-схема (Schemastery)
   lib/db.js             # открытие/миграция SQLite
   lib/parse.js          # разбор result.json → нормализованные сообщения
@@ -272,7 +272,7 @@ OpenAI. Обоснование выбора и расчёт бюджета — �
 `GET`/`HEAD`/`POST` (без `DELETE` и без `:param`-сегментов). Поэтому id/мнемоника
 передаются в query/JSON-теле, а удаление — `POST .../chats/delete`.
 
-### UI (секция «Telegram archive» в настройках)
+### UI (секция «Telegram Vector Search» в настройках)
 
 Регистрация `ctx.slots.inject('settings.section', ...)` (паттерн `dsh-client-ui-settings-models`).
 

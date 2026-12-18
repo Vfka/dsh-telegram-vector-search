@@ -4,5 +4,5 @@
 # section to load.
 - insert:
     - id: telegram-chat-archive
-      name: '@local/dsh-telegram-archive'
+      name: '@vfka/dsh-telegram-vector-search'
       config: {}

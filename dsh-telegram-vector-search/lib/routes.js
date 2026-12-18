@@ -1,5 +1,5 @@
 /**
- * Authenticated DSH Fetch routes for the Telegram Chat Archive.
+ * Authenticated DSH Fetch routes for the Telegram Vector Search.
  *
  * Connection.fetch supports exact paths and GET/HEAD/POST only, so ids and
  * mnemonics travel in JSON bodies or query parameters. Every handler returns

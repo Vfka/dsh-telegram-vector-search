@@ -1,6 +1,6 @@
 ![聊天消息汇集到存档并用放大镜搜索](preview.svg)
 
-# Telegram 聊天存档
+# Telegram Vector Search
 
 将 Telegram Desktop JSON 导出导入本地 SQLite + LanceDB 存档。消息被分块并通过
 OpenAI 兼容的嵌入 API（默认 OpenRouter 和 `qwen/qwen3-embedding-8b`）生成嵌入，

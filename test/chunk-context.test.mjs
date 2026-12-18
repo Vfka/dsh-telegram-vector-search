@@ -6,7 +6,7 @@ import {
   buildEmbedText,
   chunkerVersion,
   normalizeContext,
-} from '../dsh-telegram-archive/lib/chunk.js'
+} from '../dsh-telegram-vector-search/lib/chunk.js'
 
 test('chunkerVersion includes chunker and context version', () => {
   assert.equal(chunkerVersion({ context: 'none' }), `${CHUNKER_VERSION}+${EMBED_CONTEXT_VERSION}:none`)

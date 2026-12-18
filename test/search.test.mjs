@@ -3,14 +3,14 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createArchiveWorkspace } from './helpers.mjs'
 import { createFakeEmbeddingClient } from './fake-embedding.mjs'
-import { runImport } from '../dsh-telegram-archive/lib/import.js'
-import { LanceStore } from '../dsh-telegram-archive/lib/lance.js'
+import { runImport } from '../dsh-telegram-vector-search/lib/import.js'
+import { LanceStore } from '../dsh-telegram-vector-search/lib/lance.js'
 import {
   analyzeQuery,
   buildFtsQuery,
   rrfMerge,
   searchMessages,
-} from '../dsh-telegram-archive/lib/search.js'
+} from '../dsh-telegram-vector-search/lib/search.js'
 
 const topicExport = JSON.parse(readFileSync(new URL('../fixtures/result-topic.json', import.meta.url)))
 

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { LanceStore, MIN_INDEX_ROWS, chunkSchema, chunkTableName } from '../dsh-telegram-archive/lib/lance.js'
+import { LanceStore, MIN_INDEX_ROWS, chunkSchema, chunkTableName } from '../dsh-telegram-vector-search/lib/lance.js'
 
 function vector(dim, seed) {
   return Array.from({ length: dim }, (_, index) => Math.sin((seed + 1) * (index + 1)))

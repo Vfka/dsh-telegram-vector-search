@@ -4,8 +4,8 @@ import { createServer } from 'node:http'
 import { copyFileSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { TelegramArchiveService } from '../dsh-telegram-archive/lib/service.js'
-import { createArchiveTools } from '../dsh-telegram-archive/lib/tools.js'
+import { TelegramArchiveService } from '../dsh-telegram-vector-search/lib/service.js'
+import { createArchiveTools } from '../dsh-telegram-vector-search/lib/tools.js'
 import { fakeVector } from './fake-embedding.mjs'
 
 const fixturePath = new URL('../fixtures/result-topic.json', import.meta.url).pathname
@@ -308,7 +308,7 @@ test('searchArchive supports every layer, filters and safe output limits', async
       before: 1,
       after: 1,
     })
-    assert.match(output.text, /Telegram archive search/)
+    assert.match(output.text, /Telegram Vector Search results/)
     assert.match(output.text, /matched:/)
     assert.match(output.text, /https:\/\/t\.me\/c\//)
     assert.match(output.text, /2025-01-01T/)
@@ -401,7 +401,7 @@ test('getMessageContext returns the target, neighbours, reply chains and tool ou
       before: 2,
       after: 2,
     })
-    assert.match(output.text, /Telegram archive context/)
+    assert.match(output.text, /Telegram Vector Search context/)
     assert.match(output.text, /Text: Привет/)
     assert.match(output.text, /Reply chain:/)
     assert.match(output.text, /https:\/\/t\.me\/c\//)

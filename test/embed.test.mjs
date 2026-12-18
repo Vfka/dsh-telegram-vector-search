@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
-import { createEmbeddingClient, estimateTokens } from '../dsh-telegram-archive/lib/embed.js'
+import { createEmbeddingClient, estimateTokens } from '../dsh-telegram-vector-search/lib/embed.js'
 
 async function withServer(handler, run) {
   const requests = []

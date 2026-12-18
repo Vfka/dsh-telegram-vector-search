@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { JobQueue, jobSnapshot } from '../dsh-telegram-archive/lib/jobs.js'
+import { JobQueue, jobSnapshot } from '../dsh-telegram-vector-search/lib/jobs.js'
 
 function wait(ms = 20) {
   return new Promise((resolve) => setTimeout(resolve, ms))

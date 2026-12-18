@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { chatLink, messageLink } from '../dsh-telegram-archive/lib/links.js'
+import { chatLink, messageLink } from '../dsh-telegram-vector-search/lib/links.js'
 
 test('forum-topic message link uses chat, topic and message ids', () => {
   assert.equal(

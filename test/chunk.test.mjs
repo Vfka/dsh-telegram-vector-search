@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { chunkText } from '../dsh-telegram-archive/lib/chunk.js'
+import { chunkText } from '../dsh-telegram-vector-search/lib/chunk.js'
 
 function assertValidChunks(text, chunks) {
   assert.ok(chunks.length > 0)

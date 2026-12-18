@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import {
   contentHash, isFullExport, listChatSources, normalizeMessage, normalizeMessages, normalizeText, peek,
   selectChatSource,
-} from '../dsh-telegram-archive/lib/parse.js'
+} from '../dsh-telegram-vector-search/lib/parse.js'
 
 const topicExport = JSON.parse(readFileSync(new URL('../fixtures/result-topic.json', import.meta.url)))
 const fullExport = JSON.parse(readFileSync(new URL('../fixtures/full-export.json', import.meta.url)))

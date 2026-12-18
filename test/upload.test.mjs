@@ -9,7 +9,7 @@ import {
   cleanupUpload,
   parseUploadedJson,
   receiveUpload,
-} from '../dsh-telegram-archive/lib/upload.js'
+} from '../dsh-telegram-vector-search/lib/upload.js'
 
 function uploadRequest(body, contentType = 'application/octet-stream', extraHeaders = {}) {
   return new Request('http://localhost/upload', {

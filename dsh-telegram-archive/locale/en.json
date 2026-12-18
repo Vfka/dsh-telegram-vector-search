@@ -1,7 +1,0 @@
-{
-  "meta": {
-    "title": "Telegram chat archive",
-    "description": "Imports Telegram Desktop JSON exports into a local SQLite + LanceDB archive, embeds messages with an OpenAI-compatible API, and searches semantically, by keywords and literally. Adds a Telegram archive settings section with import progress, chat management, index repair and embedding settings.",
-    "detail": "docs/DETAIL.md"
-  }
-}

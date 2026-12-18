@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Telegram Vector Search",
+    "description": "Imports Telegram Desktop JSON exports into a local SQLite + LanceDB archive, embeds messages with an OpenAI-compatible API, and searches them by meaning (vector search), by keyword and by exact fragment. Adds a Telegram Vector Search settings section with import progress, chat management, index repair and embedding settings.",
+    "detail": "docs/DETAIL.md"
+  }
+}

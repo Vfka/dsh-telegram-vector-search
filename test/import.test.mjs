@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createTestDb } from './helpers.mjs'
-import { runImport, slugifyMnemonic } from '../dsh-telegram-archive/lib/import.js'
+import { runImport, slugifyMnemonic } from '../dsh-telegram-vector-search/lib/import.js'
 
 const topicExport = JSON.parse(readFileSync(new URL('../fixtures/result-topic.json', import.meta.url)))
 const fullExport = JSON.parse(readFileSync(new URL('../fixtures/full-export.json', import.meta.url)))

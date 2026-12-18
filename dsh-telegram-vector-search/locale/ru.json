@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Telegram Vector Search",
+    "description": "Импортирует JSON-выгрузки Telegram Desktop в локальный архив SQLite + LanceDB, считает эмбеддинги через OpenAI-совместимый API и ищет по смыслу (векторный поиск), по словам и по точным фрагментам. Добавляет раздел настроек «Telegram Vector Search»: импорт с прогрессом, управление чатами, ремонт индекса и настройки эмбеддингов.",
+    "detail": "docs/DETAIL.ru.md"
+  }
+}

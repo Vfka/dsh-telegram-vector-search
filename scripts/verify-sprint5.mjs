@@ -6,8 +6,8 @@ import { createServer } from 'node:http'
 import { copyFileSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { TelegramArchiveService } from '../dsh-telegram-archive/lib/service.js'
-import { createArchiveTools } from '../dsh-telegram-archive/lib/tools.js'
+import { TelegramArchiveService } from '../dsh-telegram-vector-search/lib/service.js'
+import { createArchiveTools } from '../dsh-telegram-vector-search/lib/tools.js'
 import { fakeVector } from '../test/fake-embedding.mjs'
 
 const root = new URL('..', import.meta.url)
@@ -173,7 +173,7 @@ try {
     before: 1,
     after: 1,
   })
-  assert.match(context.text, /Telegram archive context/)
+  assert.match(context.text, /Telegram Vector Search context/)
   assert.match(context.text, /Text: Привет/)
   assert.match(context.text, /Reply chain:/)
   assert.match(context.text, /https:\/\/t\.me\/c\//)

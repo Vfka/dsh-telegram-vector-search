@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { openDatabase } from '../dsh-telegram-archive/lib/db.js'
+import { openDatabase } from '../dsh-telegram-vector-search/lib/db.js'
 
 export function createTestDb() {
   const dir = mkdtempSync(join(tmpdir(), 'tg-archive-test-'))

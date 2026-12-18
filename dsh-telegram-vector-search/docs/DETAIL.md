@@ -1,6 +1,6 @@
 ![Chat messages gathered into an archive and searched with a magnifying glass](preview.svg)
 
-# Telegram chat archive
+# Telegram Vector Search
 
 Imports Telegram Desktop JSON exports into a local SQLite + LanceDB archive.
 Messages are chunked and embedded through an OpenAI-compatible embeddings API
@@ -12,7 +12,7 @@ settings section handles importing and maintenance.
 
 ## Usage
 
-1. Open **Settings → Telegram archive**.
+1. Open **Settings → Telegram Vector Search**.
 2. Paste an OpenRouter (or other OpenAI-compatible) API key and save the
    embedding settings. **Check** verifies the configured endpoint with one query.
 3. Choose a Telegram export JSON, pick the chat in the export, and press

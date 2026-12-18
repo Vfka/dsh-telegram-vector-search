@@ -1,7 +1,7 @@
 # Telegram: атрибуты сообщений и наша схема БД
 
 Справочник по фактической структуре экспорта Telegram Desktop и по схеме хранения
-плагина «Telegram Chat Archive». Основано на двух реальных выгрузках в `samples/`
+плагина «Telegram Vector Search». Основано на двух реальных выгрузках в `samples/`
 (форум `public_supergroup`, `id = 1353979417`, экспорты отдельных топиков) и
 официальной схеме `core.telegram.org/import-export`.
 

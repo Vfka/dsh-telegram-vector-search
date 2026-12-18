@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Golden-set evaluation for the Telegram Chat Archive search layers.
+// Golden-set evaluation for the Telegram Vector Search search layers.
 //
 // Usage:
 //   node scripts/eval-search.mjs --contexts none,chat
@@ -10,11 +10,11 @@
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { openDatabase } from '../dsh-telegram-archive/lib/db.js'
-import { runImport } from '../dsh-telegram-archive/lib/import.js'
-import { LanceStore } from '../dsh-telegram-archive/lib/lance.js'
-import { analyzeQuery, searchMessages } from '../dsh-telegram-archive/lib/search.js'
-import { createEmbeddingClient, DEFAULT_QUERY_INSTRUCTION } from '../dsh-telegram-archive/lib/embed.js'
+import { openDatabase } from '../dsh-telegram-vector-search/lib/db.js'
+import { runImport } from '../dsh-telegram-vector-search/lib/import.js'
+import { LanceStore } from '../dsh-telegram-vector-search/lib/lance.js'
+import { analyzeQuery, searchMessages } from '../dsh-telegram-vector-search/lib/search.js'
+import { createEmbeddingClient, DEFAULT_QUERY_INSTRUCTION } from '../dsh-telegram-vector-search/lib/embed.js'
 import { createFakeEmbeddingClient } from '../test/fake-embedding.mjs'
 
 const args = process.argv.slice(2)

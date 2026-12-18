@@ -126,7 +126,7 @@ owner peer). Роут `peek` не пишет в БД; `import`/`reembed`/`rebuil
 | S4-3 | Загрузка файла `lib/upload.js` | Потоковое чтение `Request.body` в temp-файл, проверка `Content-Length` и фактического размера, `application/octet-stream`, уникальные имена, очистка при ошибке/отмене/завершении, чистка старых temp; тесты лимитов и cleanup |
 | S4-4 | HTTP-роуты `lib/routes.js` + `index.js` | `createRouteHandlers(service)` с JSON-envelope и стабильными error-кодами; регистрация exact-роутов в `ctx.effect` с `requestBody` buffered/streaming; `inject` для `connection`/`credentials` (и опционально `configEditor`); dispose сервиса; тесты роутов через stub `connection` |
 | S4-5 | Настройки и credentials | `.volatile()` для редактируемых полей `embedding`; `configEditor.edit` для сохранения (без ручной записи profile-файла); record ключа `telegram-chat-archive/embedding`, маскирование, set/leave/clear, `settings/check`; явные ошибки при отсутствии сервисов; тесты «ключ не утекает» |
-| S4-6 | UI `client.js` | Секция «Telegram archive»: список чатов со статусом индекса/датой/моделью/dim и действиями; импорт (peek → выбор → мнемоника → progress/cancel → итог); «Обновить»; настройки эмбеддингов + API-ключ + проверка; Lance-баннер; блокировка кнопок; таймеры/cleanup; en/zh/ru; theme-токены |
+| S4-6 | UI `client.js` | Секция «Telegram Vector Search»: список чатов со статусом индекса/датой/моделью/dim и действиями; импорт (peek → выбор → мнемоника → progress/cancel → итог); «Обновить»; настройки эмбеддингов + API-ключ + проверка; Lance-баннер; блокировка кнопок; таймеры/cleanup; en/zh/ru; theme-токены |
 | S4-7 | Верификация | `scripts/verify-sprint4.mjs`: mock HTTP-эмбеддинги, temp SQLite/Lance, вызовы обработчиков роутов (peek/import/job/cancel/chats/reembed/rebuild/delete/settings/settings-check), лимит файла, очистка temp, rebuild после удаления Lance-таблицы, отсутствие утечки ключа; `node --test`; `dsh-ui-check`-скриншот секции, проверка консоли/сети; UX-ревью по `references/verification.md` |
 | S4-8 | Документация и фиксация | Обновить README/PLAN/SOURCES, заполнить «Результат приёмки» SPRINT4.md, зафиксировать ограничения (exact-роуты, JSON.parse, in-memory jobs), коммит |
 
@@ -180,8 +180,8 @@ owner peer). Роут `peek` не пишет в БД; `import`/`reembed`/`rebuil
 
 ## Артефакты спринта
 
-- `dsh-telegram-archive/lib/{jobs,service,upload,routes}.js`
-- обновления `dsh-telegram-archive/index.js`, `client.js`, `package.json` (deps)
+- `dsh-telegram-vector-search/lib/{jobs,service,upload,routes}.js`
+- обновления `dsh-telegram-vector-search/index.js`, `client.js`, `package.json` (deps)
 - `scripts/verify-sprint4.mjs`, юнит-тесты в `test/`
 - скриншоты UI (светлая/тёмная), отчёт UX-проверки
 - заполненный раздел «Результат приёмки».
@@ -200,7 +200,7 @@ Lance-таблицы (reembed 100 чанков), delete и очистка temp. 
 `verify-sprint3.mjs` — `status: ok`.
 
 **Плагин:** `include:telegram-chat-archive` → `application: applied`, `warnings: []`.
-В живом GUI проверено: секция «Telegram-архив» открывается, `GET settings` отвечает
+В живом GUI проверено: секция «Telegram Vector Search» открывается, `GET settings` отвечает
 `ok`; UI-сценарий «выбор файла → peek → выбор source → начать импорт → чат в списке →
 удалить» выполнен с реальным Qwen3-Embedding-8B (API-ключ временно сохранён в
 credentials record и затем удалён; тестовый чат удалён, архив пуст); ошибок консоли и

@@ -103,7 +103,7 @@
 
 ## Артефакты спринта
 
-- `dsh-telegram-archive/lib/{db,parse,chunk,import,links}.js`
+- `dsh-telegram-vector-search/lib/{db,parse,chunk,import,links}.js`
 - `fixtures/result-topic.json`, `fixtures/full-export.json`
 - `scripts/verify-sprint2.mjs`
 - Юнит-тесты в `test/`

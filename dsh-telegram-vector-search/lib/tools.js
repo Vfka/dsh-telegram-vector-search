@@ -1,5 +1,5 @@
 /**
- * Read-only agent tools for the Telegram Chat Archive.
+ * Read-only agent tools for the Telegram Vector Search.
  *
  * The definitions are plain DSH ToolDefinition objects. They deliberately do
  * not import `@deepseek-ai/dsh-tools`: the plugin already ships its own
@@ -82,7 +82,7 @@ function indexingWarning(indexing, subject = 'results') {
 function renderChatList(value) {
   const lines = []
   const count = value.chats.length
-  lines.push(`Telegram archive chats: ${count}.`)
+  lines.push(`Telegram Vector Search chats: ${count}.`)
   const capabilities = value.capabilities
   lines.push(
     `Search modes available: ${capabilities.modes.join(', ')} ` +
@@ -93,7 +93,7 @@ function renderChatList(value) {
   const warning = indexingWarning(value.indexing, 'the chat list')
   if (warning !== '') lines.push(warning)
   if (count === 0) {
-    lines.push('No chats are imported yet. Import a Telegram JSON export in Settings -> Telegram archive.')
+    lines.push('No chats are imported yet. Import a Telegram JSON export in Settings -> Telegram Vector Search.')
     return lines.join('\n')
   }
   lines.push('')
@@ -165,7 +165,7 @@ function renderSearchHit(hit, position) {
 function renderSearch(value) {
   const lines = []
   const chat = value.chat
-  lines.push(`Telegram archive search in ${chat.title || chat.mnemonic} (${chat.mnemonic})`)
+  lines.push(`Telegram Vector Search results in ${chat.title || chat.mnemonic} (${chat.mnemonic})`)
   lines.push(`Query: ${clipText(value.query, 1000)}`)
   const layers = Object.entries(value.layerCounts ?? {})
     .map(([name, count]) => `${name}=${count}`)
@@ -224,7 +224,7 @@ function renderReplies(replies) {
 function renderContext(value) {
   const target = value.message
   const lines = []
-  lines.push(`Telegram archive context in ${value.chat.title || value.chat.mnemonic} (${value.chat.mnemonic})`)
+  lines.push(`Telegram Vector Search context in ${value.chat.title || value.chat.mnemonic} (${value.chat.mnemonic})`)
   const warning = indexingWarning(value.indexing)
   if (warning !== '') lines.push(warning)
   lines.push(

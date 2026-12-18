@@ -1,5 +1,5 @@
 /**
- * Host half of the Telegram Chat Archive bundle.
+ * Host half of the Telegram Vector Search bundle.
  *
  * Stage 1 (skeleton): the plugin declares its configuration schema and mounts
  * without touching the database, the network, or LanceDB. Import, embeddings,

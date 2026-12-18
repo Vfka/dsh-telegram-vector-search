@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
   SCHEMA_VERSION, closeDatabase, getSchemaVersion, migrateDatabase, openDatabase, resolveDbPath, transaction,
-} from '../dsh-telegram-archive/lib/db.js'
+} from '../dsh-telegram-vector-search/lib/db.js'
 
 test('openDatabase creates the current schema version and reopens idempotently', () => {
   const dir = mkdtempSync(join(tmpdir(), 'tg-archive-db-'))

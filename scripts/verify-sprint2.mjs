@@ -5,11 +5,11 @@ import assert from 'node:assert/strict'
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { openDatabase } from '../dsh-telegram-archive/lib/db.js'
-import { peek } from '../dsh-telegram-archive/lib/parse.js'
-import { chunkText } from '../dsh-telegram-archive/lib/chunk.js'
-import { messageLink } from '../dsh-telegram-archive/lib/links.js'
-import { runImport } from '../dsh-telegram-archive/lib/import.js'
+import { openDatabase } from '../dsh-telegram-vector-search/lib/db.js'
+import { peek } from '../dsh-telegram-vector-search/lib/parse.js'
+import { chunkText } from '../dsh-telegram-vector-search/lib/chunk.js'
+import { messageLink } from '../dsh-telegram-vector-search/lib/links.js'
+import { runImport } from '../dsh-telegram-vector-search/lib/import.js'
 
 const root = new URL('..', import.meta.url)
 const fixture = (name) => JSON.parse(readFileSync(new URL(`fixtures/${name}`, root), 'utf8'))

@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Telegram Vector Search",
+    "description": "将 Telegram Desktop JSON 导出导入本地 SQLite + LanceDB 存档，通过 OpenAI 兼容 API 生成嵌入，并按语义（向量搜索）、关键词和精确片段检索。提供 Telegram Vector Search 设置分区：导入进度、聊天管理、索引修复和嵌入设置。",
+    "detail": "docs/DETAIL.zh.md"
+  }
+}

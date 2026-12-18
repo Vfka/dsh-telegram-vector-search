@@ -4,11 +4,11 @@ import { createServer } from 'node:http'
 import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { TelegramArchiveService } from '../dsh-telegram-archive/lib/service.js'
-import { createRoutes } from '../dsh-telegram-archive/lib/routes.js'
+import { TelegramArchiveService } from '../dsh-telegram-vector-search/lib/service.js'
+import { createRoutes } from '../dsh-telegram-vector-search/lib/routes.js'
 import { fakeVector } from './fake-embedding.mjs'
-import { Config } from '../dsh-telegram-archive/index.js'
-import { materializeConfig } from '../dsh-telegram-archive/lib/service.js'
+import { Config } from '../dsh-telegram-vector-search/index.js'
+import { materializeConfig } from '../dsh-telegram-vector-search/lib/service.js'
 
 const topicExport = readFileSync(new URL('../fixtures/result-topic.json', import.meta.url))
 const topicData = JSON.parse(topicExport.toString('utf8'))

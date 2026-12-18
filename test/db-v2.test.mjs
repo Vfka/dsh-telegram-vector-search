@@ -4,7 +4,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { openDatabase, SCHEMA_VERSION } from '../dsh-telegram-archive/lib/db.js'
+import { openDatabase, SCHEMA_VERSION } from '../dsh-telegram-vector-search/lib/db.js'
 
 function createV1Database(path) {
   const db = new DatabaseSync(path)

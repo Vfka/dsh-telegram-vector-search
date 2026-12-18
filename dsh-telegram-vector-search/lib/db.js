@@ -1,5 +1,5 @@
 /**
- * SQLite storage for the Telegram Chat Archive.
+ * SQLite storage for the Telegram Vector Search.
  *
  * The database is the source of truth for chats, messages, and full-text
  * search. Embeddings and chunks are not stored here: they belong to the

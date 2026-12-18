@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Посев первой сессии в воркспейс «Telegram Chat Archive» + уборка ошибочных сессий в Daily.
+"""Посев первой сессии в воркспейс «Telegram Vector Search» + уборка ошибочных сессий в Daily.
 
 Owner-RPC через локальный /api (та же механика, что в скилле workspace-create):
   1. launch-token из /tmp/dsh.log -> owner-cookie;
@@ -25,15 +25,15 @@ DEFAULT_PORT = 3079
 DEFAULT_LOG = "/tmp/dsh.log"
 TOKEN_RE = re.compile(r"token=([A-Za-z0-9._-]+)")
 
-TG_WS_ID = "5da919a8-762d-4376-864b-59027b8cfe20"   # Telegram Chat Archive
+TG_WS_ID = "5da919a8-762d-4376-864b-59027b8cfe20"   # Telegram Vector Search
 DAILY_WS_ID = "225ebf03-98a1-432a-83c6-996b663a6f9d"  # Daily
 STRAY_TITLES = [
-    "Продолжение разработки Telegram Chat Archive",
-    "Проект Telegram Chat Archive: сверка планов",
+    "Продолжение разработки Telegram Vector Search",
+    "Проект Telegram Vector Search: сверка планов",
 ]
 
 STARTER = (
-    "Продолжаем проект «Telegram Chat Archive» — плагин DSH для импорта Telegram-чатов "
+    "Продолжаем проект «Telegram Vector Search» — плагин DSH для импорта Telegram-чатов "
     "и семантического поиска. Прочитай README.md и PLAN.md в этом воркспейсе, сверься "
     "с ними и коротко подтверди готовность. Разработку пока не начинай — жди моей команды."
 )
