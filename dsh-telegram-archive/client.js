@@ -77,6 +77,22 @@ window.__ModuleLoader__.load({
       sourceMismatch: 'No matching chat in this export',
       jobDone: 'Operation finished',
       genericError: 'Request failed',
+      activityTitle: 'Archive activity',
+      activityExpand: 'Show details',
+      activityCollapse: 'Hide details',
+      activityDismiss: 'Hide activity',
+      activityIndex: 'Index',
+      activityRows: 'rows',
+      activityElapsed: 'elapsed',
+      activityLoadError: 'Could not load activity',
+      activityCancelError: 'Could not cancel the operation',
+      jobType_import: 'Import',
+      jobType_reembed: 'Re-embed',
+      jobType_rebuild: 'Rebuild index',
+      jobType_delete: 'Delete',
+      phase_index: 'building index',
+      phase_optimize: 'optimizing index',
+      phase_verify: 'verifying index',
     }
     const zh = {
       nav: 'Telegram 存档',
@@ -141,6 +157,22 @@ window.__ModuleLoader__.load({
       sourceMismatch: '此导出中没有匹配的聊天',
       jobDone: '操作完成',
       genericError: '请求失败',
+      activityTitle: '存档操作',
+      activityExpand: '显示详情',
+      activityCollapse: '隐藏详情',
+      activityDismiss: '隐藏操作栏',
+      activityIndex: '索引',
+      activityRows: '行',
+      activityElapsed: '已用时间',
+      activityLoadError: '无法加载操作状态',
+      activityCancelError: '无法取消操作',
+      jobType_import: '导入',
+      jobType_reembed: '重新嵌入',
+      jobType_rebuild: '重建索引',
+      jobType_delete: '删除',
+      phase_index: '构建索引',
+      phase_optimize: '优化索引',
+      phase_verify: '校验索引',
     }
     const ru = {
       nav: 'Telegram-архив',
@@ -205,6 +237,22 @@ window.__ModuleLoader__.load({
       sourceMismatch: 'В выгрузке нет подходящего чата',
       jobDone: 'Операция завершена',
       genericError: 'Запрос не выполнен',
+      activityTitle: 'Операции архива',
+      activityExpand: 'Показать подробности',
+      activityCollapse: 'Свернуть подробности',
+      activityDismiss: 'Скрыть панель',
+      activityIndex: 'Индекс',
+      activityRows: 'строк',
+      activityElapsed: 'прошло',
+      activityLoadError: 'Не удалось загрузить состояние операций',
+      activityCancelError: 'Не удалось отменить операцию',
+      jobType_import: 'Импорт',
+      jobType_reembed: 'Переэмбеддинг',
+      jobType_rebuild: 'Пересборка индекса',
+      jobType_delete: 'Удаление',
+      phase_index: 'построение индекса',
+      phase_optimize: 'оптимизация индекса',
+      phase_verify: 'проверка индекса',
     }
 
     async function api(path, options = {}) {
@@ -235,6 +283,241 @@ window.__ModuleLoader__.load({
       if (value < 1024 * 1024) return `${(value / 1024).toFixed(1)} KB`
       if (value < 1024 * 1024 * 1024) return `${(value / 1024 / 1024).toFixed(1)} MB`
       return `${(value / 1024 / 1024 / 1024).toFixed(2)} GB`
+    }
+
+    const ACTIVE_JOB_STATUSES = ['queued', 'running']
+    const ACTIVITY_POLL_MS = 1000
+    const ACTIVITY_EXPANDED_KEY = 'tg-archive:activity:expanded'
+
+    function isActiveJob(job) {
+      return job !== null && job !== undefined && ACTIVE_JOB_STATUSES.includes(job.status)
+    }
+
+    function isTerminalJob(job) {
+      return job !== null && job !== undefined &&
+        ['done', 'failed', 'cancelled'].includes(job.status)
+    }
+
+    function formatCount(value) {
+      const number = Number(value)
+      if (!Number.isFinite(number)) return '0'
+      return new Intl.NumberFormat().format(number)
+    }
+
+    function formatDuration(ms) {
+      const total = Math.max(0, Math.floor(Number(ms) / 1000))
+      if (!Number.isFinite(total)) return '0:00'
+      const hours = Math.floor(total / 3600)
+      const minutes = Math.floor((total % 3600) / 60)
+      const seconds = total % 60
+      if (hours > 0) {
+        return `${hours}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
+      }
+      return `${minutes}:${String(seconds).padStart(2, '0')}`
+    }
+
+    function jobTypeText(job, t) {
+      return t(`jobType_${job.type}`) || job.type
+    }
+
+    function jobPhaseText(job, t) {
+      return t(`phase_${job.phase}`) || job.phase || job.status
+    }
+
+    function jobTarget(job) {
+      const meta = job?.meta ?? {}
+      return meta.mnemonic || meta.chatKey || job?.result?.mnemonic || ''
+    }
+
+    function jobProgressPercent(job) {
+      if (job === null || job === undefined) return null
+      if (job.phase !== 'import' && job.phase !== 'embed') return null
+      if (!(Number(job.total) > 0)) return null
+      return Math.max(0, Math.min(100, Math.round((Number(job.processed) / Number(job.total)) * 100)))
+    }
+
+    function jobMetricParts(job, t) {
+      const parts = []
+      if (job.type !== 'rebuild' && Number(job.total) > 0) {
+        parts.push(`${t('processed')}: ${formatCount(job.processed)}/${formatCount(job.total)}`)
+      }
+      if (Number(job.embedded) > 0) {
+        parts.push(`${t('embedded')}: ${formatCount(job.embedded)}`)
+      }
+      if (Number(job.tokens) > 0) {
+        parts.push(`${t('tokens')}: ${formatCount(job.tokens)}`)
+      }
+      if (job.type === 'rebuild' && Number(job.total) > 0) {
+        parts.push(`${t('activityRows')}: ${formatCount(job.total)}`)
+      }
+      return parts
+    }
+
+    function jobElapsed(job) {
+      const startedAt = Number(job?.startedAt ?? job?.createdAt ?? NaN)
+      if (!Number.isFinite(startedAt)) return ''
+      const finishedAt = Number(job?.finishedAt ?? NaN)
+      const end = Number.isFinite(finishedAt) ? finishedAt : Date.now()
+      return formatDuration(Math.max(0, end - startedAt))
+    }
+
+    function readActivityExpanded() {
+      try {
+        return window.localStorage.getItem(ACTIVITY_EXPANDED_KEY) === '1'
+      } catch {
+        return false
+      }
+    }
+
+    function saveActivityExpanded(expanded) {
+      try {
+        window.localStorage.setItem(ACTIVITY_EXPANDED_KEY, expanded ? '1' : '0')
+      } catch {
+        // A blocked localStorage must not break the activity bar.
+      }
+    }
+
+    function createActivityStore() {
+      let snapshot = {
+        jobs: [],
+        engagedIds: [],
+        focusedId: null,
+        error: null,
+        loaded: false,
+      }
+      const listeners = new Set()
+      let timer = null
+      let inFlight = null
+
+      const emit = () => {
+        for (const listener of [...listeners]) listener(snapshot)
+      }
+      const setSnapshot = (patch) => {
+        snapshot = { ...snapshot, ...patch }
+        emit()
+      }
+      const hasActive = () => snapshot.jobs.some(isActiveJob)
+      const isHidden = () => typeof document !== 'undefined' && document.visibilityState === 'hidden'
+
+      let refresh
+      function schedule() {
+        if (timer !== null) {
+          clearTimeout(timer)
+          timer = null
+        }
+        if (!hasActive() || isHidden()) return
+        timer = setTimeout(() => {
+          timer = null
+          void refresh()
+        }, ACTIVITY_POLL_MS)
+      }
+
+      refresh = async () => {
+        if (inFlight !== null) return inFlight
+        inFlight = (async () => {
+          try {
+            const result = await api('/api/tg-archive/jobs')
+            const incoming = Array.isArray(result.jobs) ? result.jobs : []
+            const known = new Set(incoming.map((job) => job.id))
+            const engaged = new Set(snapshot.engagedIds)
+            for (const job of incoming) {
+              if (isActiveJob(job)) engaged.add(job.id)
+            }
+            for (const id of [...engaged]) {
+              if (!known.has(id)) engaged.delete(id)
+            }
+            let focusedId = snapshot.focusedId
+            if (focusedId !== null) {
+              const focused = incoming.find((job) => job.id === focusedId)
+              if (focused === undefined || !isActiveJob(focused)) focusedId = null
+            }
+            if (focusedId === null) {
+              const active = incoming.find(isActiveJob)
+              if (active !== undefined) focusedId = active.id
+            }
+            setSnapshot({
+              jobs: incoming,
+              engagedIds: [...engaged],
+              focusedId,
+              error: null,
+              loaded: true,
+            })
+          } catch (caught) {
+            setSnapshot({ error: caught.message, loaded: true })
+          } finally {
+            inFlight = null
+            schedule()
+          }
+        })()
+        return inFlight
+      }
+
+      const onFocus = () => {
+        void refresh()
+      }
+      const onVisibility = () => {
+        if (isHidden()) schedule()
+        else void refresh()
+      }
+
+      const subscribe = (listener) => {
+        listeners.add(listener)
+        if (listeners.size === 1) {
+          if (typeof window !== 'undefined') window.addEventListener('focus', onFocus)
+          if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVisibility)
+          void refresh()
+        }
+        return () => {
+          listeners.delete(listener)
+          if (listeners.size === 0) {
+            if (typeof window !== 'undefined') window.removeEventListener('focus', onFocus)
+            if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisibility)
+            if (timer !== null) {
+              clearTimeout(timer)
+              timer = null
+            }
+          }
+        }
+      }
+
+      const track = (jobId, initialJob = null) => {
+        if (typeof jobId !== 'string' || jobId === '') return
+        const engaged = new Set(snapshot.engagedIds)
+        engaged.add(jobId)
+        let jobs = snapshot.jobs
+        if (initialJob !== null && typeof initialJob === 'object') {
+          jobs = [initialJob, ...jobs.filter((job) => job.id !== jobId)]
+        }
+        setSnapshot({
+          jobs,
+          engagedIds: [...engaged],
+          focusedId: jobId,
+          error: null,
+        })
+        void refresh()
+      }
+
+      const dismiss = (jobId) => {
+        setSnapshot({
+          engagedIds: snapshot.engagedIds.filter((id) => id !== jobId),
+        })
+      }
+
+      return {
+        getState: () => snapshot,
+        subscribe,
+        refresh,
+        track,
+        dismiss,
+      }
+    }
+
+    const activityStore = createActivityStore()
+
+    function useActivityState() {
+      const [state, setState] = useState(() => activityStore.getState())
+      useEffect(() => activityStore.subscribe(setState), [])
+      return state
     }
 
     const styles = {
@@ -327,6 +610,74 @@ window.__ModuleLoader__.load({
       },
     }
 
+    const activityStyles = {
+      root: {
+        borderTop: '.5px solid var(--dsw-alias-border-l2)',
+        background: 'var(--dsw-alias-settings-card-fill, var(--dsw-alias-bg-module-platform))',
+        color: 'var(--dsw-alias-label-primary)',
+        fontSize: 12,
+      },
+      inner: { maxWidth: 1200, margin: '0 auto', padding: '0 12px' },
+      header: { display: 'flex', alignItems: 'center', gap: 8, minHeight: 36 },
+      toggle: {
+        flex: '1 1 auto', minWidth: 0, display: 'flex', alignItems: 'center', gap: 8,
+        padding: '8px 0', border: 0, background: 'transparent', color: 'inherit',
+        cursor: 'pointer', textAlign: 'left', fontSize: 12,
+      },
+      chevron: {
+        width: 12, flex: '0 0 12px', color: 'var(--dsw-alias-label-secondary)',
+        fontSize: 11, lineHeight: 1,
+      },
+      title: { flex: '0 0 auto', fontWeight: 600, color: 'var(--dsw-alias-label-primary)' },
+      summary: {
+        minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+        color: 'var(--dsw-alias-label-secondary)',
+      },
+      dismiss: {
+        padding: '4px 6px', border: 0, background: 'transparent', color: 'var(--dsw-alias-label-tertiary)',
+        cursor: 'pointer', fontSize: 18, lineHeight: 1, flex: '0 0 auto',
+      },
+      track: {
+        height: 2, width: '100%', overflow: 'hidden', borderRadius: 999,
+        background: 'var(--dsw-alias-border-l2)',
+      },
+      itemTrack: {
+        height: 6, width: '100%', overflow: 'hidden', borderRadius: 999,
+        background: 'var(--dsw-alias-border-l2)',
+      },
+      fill: {
+        height: '100%', borderRadius: 999,
+        background: 'var(--dsw-alias-button-primary-fill)',
+        transition: 'width .2s ease',
+      },
+      indeterminate: {
+        height: '100%', width: '35%',
+        background: 'var(--dsw-alias-button-primary-fill)',
+        animation: 'tg-archive-activity-indeterminate 1.2s ease-in-out infinite',
+      },
+      body: {
+        maxHeight: '40vh', overflowY: 'auto', padding: '4px 0 10px',
+        display: 'flex', flexDirection: 'column', gap: 8,
+      },
+      item: {
+        display: 'flex', flexDirection: 'column', gap: 5, padding: '10px 0',
+        borderTop: '.5px solid var(--dsw-alias-border-l2)',
+      },
+      itemHeader: {
+        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+        gap: 8, flexWrap: 'wrap',
+      },
+      itemTitle: { fontSize: 13, fontWeight: 600, color: 'var(--dsw-alias-label-primary)' },
+      itemStatus: { fontSize: 12, color: 'var(--dsw-alias-label-secondary)' },
+      itemMeta: { fontSize: 12, lineHeight: '18px', color: 'var(--dsw-alias-label-secondary)' },
+      itemError: {
+        fontSize: 12, lineHeight: '18px', color: 'var(--dsw-alias-state-error-primary)',
+        whiteSpace: 'pre-wrap', wordBreak: 'break-word',
+      },
+      actions: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
+      compactButton: { ...styles.button, height: 24, padding: '0 8px', fontSize: 12 },
+    }
+
     function Field({ label, children, style }) {
       return h(
         'label',
@@ -348,6 +699,242 @@ window.__ModuleLoader__.load({
       return parts.join(' · ')
     }
 
+    function ActivityBar({ t }) {
+      const activity = useActivityState()
+      const [expanded, setExpanded] = useState(readActivityExpanded)
+      const [cancellingId, setCancellingId] = useState(null)
+      const [actionError, setActionError] = useState(null)
+
+      const visibleJobs = activity.jobs.filter((job) => activity.engagedIds.includes(job.id))
+      useEffect(() => {
+        if (visibleJobs.length === 0) setActionError(null)
+      }, [visibleJobs.length])
+      if (visibleJobs.length === 0) return null
+
+      const activeJobs = visibleJobs.filter(isActiveJob)
+      const focus = activeJobs[0] ?? visibleJobs[0]
+      const focusPercent = isActiveJob(focus) ? jobProgressPercent(focus) : null
+      const target = jobTarget(focus)
+      const summary = [
+        jobTypeText(focus, t),
+        target,
+        jobPhaseText(focus, t),
+      ].filter(Boolean).join(' · ')
+      const activeSummary = activeJobs.length > 1 ? `${summary} · +${activeJobs.length - 1}` : summary
+      const headerSummary = focusPercent !== null ? `${activeSummary} · ${focusPercent}%` : activeSummary
+
+      const toggleExpanded = () => {
+        setExpanded((current) => {
+          const next = !current
+          saveActivityExpanded(next)
+          return next
+        })
+      }
+
+      const dismiss = () => {
+        for (const job of visibleJobs) {
+          if (!isActiveJob(job)) activityStore.dismiss(job.id)
+        }
+      }
+
+      const cancel = async (jobId) => {
+        setActionError(null)
+        setCancellingId(jobId)
+        try {
+          await api('/api/tg-archive/job/cancel', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ id: jobId }),
+          })
+          await activityStore.refresh()
+        } catch (caught) {
+          setActionError(caught.message)
+        } finally {
+          setCancellingId(null)
+        }
+      }
+
+      return h(
+        'div',
+        { style: activityStyles.root, role: 'region', 'aria-label': t('activityTitle') },
+        h(
+          'style',
+          null,
+          '@keyframes tg-archive-activity-indeterminate {' +
+            '0%{transform:translateX(-100%)}100%{transform:translateX(300%)}}' +
+            '@media (prefers-reduced-motion: reduce){' +
+            '[data-tg-activity-indeterminate]{animation:none!important;width:100%!important;opacity:.35}}',
+        ),
+        h(
+          'div',
+          { style: activityStyles.inner },
+          h(
+            'div',
+            { style: activityStyles.header },
+            h(
+              'button',
+              {
+                type: 'button',
+                style: activityStyles.toggle,
+                onClick: toggleExpanded,
+                'aria-expanded': expanded,
+                'aria-controls': 'tg-archive-activity-body',
+                title: expanded ? t('activityCollapse') : t('activityExpand'),
+              },
+              h('span', { style: activityStyles.chevron, 'aria-hidden': 'true' }, expanded ? '▾' : '▸'),
+              h('span', { style: activityStyles.title }, t('activityTitle')),
+              h('span', { style: activityStyles.summary, title: headerSummary }, headerSummary),
+              activity.error !== null
+                ? h(
+                  'span',
+                  {
+                    style: { color: 'var(--dsw-alias-state-error-primary)', flex: '0 0 auto' },
+                    title: activity.error,
+                  },
+                  '⚠',
+                )
+                : null,
+            ),
+            activeJobs.length === 0
+              ? h(
+                'button',
+                {
+                  type: 'button',
+                  style: activityStyles.dismiss,
+                  'aria-label': t('activityDismiss'),
+                  title: t('activityDismiss'),
+                  onClick: dismiss,
+                },
+                '×',
+              )
+              : null,
+          ),
+          activeJobs.length > 0
+            ? h(
+              'div',
+              {
+                style: activityStyles.track,
+                role: 'progressbar',
+                'aria-valuemin': 0,
+                'aria-valuemax': 100,
+                ...(focusPercent !== null ? { 'aria-valuenow': focusPercent } : {}),
+                'aria-label': `${jobTypeText(focus, t)}: ${jobPhaseText(focus, t)}`,
+              },
+              focusPercent !== null
+                ? h('div', { style: { ...activityStyles.fill, width: `${focusPercent}%` } })
+                : h('div', {
+                  style: activityStyles.indeterminate,
+                  'data-tg-activity-indeterminate': '',
+                }),
+            )
+            : null,
+          expanded
+            ? h(
+              'div',
+              { id: 'tg-archive-activity-body', style: activityStyles.body },
+              activity.error !== null
+                ? h(
+                  'div',
+                  { style: activityStyles.itemError, role: 'alert' },
+                  `${t('activityLoadError')}: ${activity.error} `,
+                  h(
+                    'button',
+                    {
+                      type: 'button',
+                      style: activityStyles.compactButton,
+                      onClick: () => void activityStore.refresh(),
+                    },
+                    t('retry'),
+                  ),
+                )
+                : null,
+              actionError !== null
+                ? h(
+                  'div',
+                  { style: activityStyles.itemError, role: 'alert' },
+                  `${t('activityCancelError')}: ${actionError}`,
+                )
+                : null,
+              visibleJobs.map((job) => {
+                const active = isActiveJob(job)
+                const percent = jobProgressPercent(job)
+                const phase = jobPhaseText(job, t)
+                const typeLabel = jobTypeText(job, t)
+                const jobName = jobTarget(job)
+                const index = job?.result?.index
+                const metrics = jobMetricParts(job, t)
+                const elapsed = jobElapsed(job)
+                if (elapsed !== '') metrics.push(`${t('activityElapsed')}: ${elapsed}`)
+                const status = `${phase}${percent !== null ? ` · ${percent}%` : ''}`
+                return h(
+                  'div',
+                  { key: job.id, style: activityStyles.item },
+                  h(
+                    'div',
+                    { style: activityStyles.itemHeader },
+                    h(
+                      'span',
+                      { style: activityStyles.itemTitle },
+                      `${typeLabel}${jobName ? ` · ${jobName}` : ''}`,
+                    ),
+                    h('span', { style: activityStyles.itemStatus }, status),
+                  ),
+                  active
+                    ? h(
+                      'div',
+                      {
+                        style: activityStyles.itemTrack,
+                        role: 'progressbar',
+                        'aria-valuemin': 0,
+                        'aria-valuemax': 100,
+                        ...(percent !== null ? { 'aria-valuenow': percent } : {}),
+                        'aria-label': `${typeLabel}: ${phase}`,
+                      },
+                      percent !== null
+                        ? h('div', { style: { ...activityStyles.fill, width: `${percent}%` } })
+                        : h('div', {
+                          style: activityStyles.indeterminate,
+                          'data-tg-activity-indeterminate': '',
+                        }),
+                    )
+                    : null,
+                  metrics.length > 0
+                    ? h('div', { style: activityStyles.itemMeta }, metrics.join(' · '))
+                    : null,
+                  index !== undefined && index !== null
+                    ? h(
+                      'div',
+                      { style: activityStyles.itemMeta },
+                      `${t('activityIndex')}: ${indexText({ index }, t)}`,
+                    )
+                    : null,
+                  job.error
+                    ? h('div', { style: activityStyles.itemError }, job.error)
+                    : null,
+                  active
+                    ? h(
+                      'div',
+                      { style: activityStyles.actions },
+                      h(
+                        'button',
+                        {
+                          type: 'button',
+                          style: activityStyles.compactButton,
+                          disabled: cancellingId === job.id,
+                          onClick: () => void cancel(job.id),
+                        },
+                        cancellingId === job.id ? t('phase_cancelling') : t('cancelJob'),
+                      ),
+                    )
+                    : null,
+                )
+              }),
+            )
+            : null,
+        ),
+      )
+    }
+
     function Section(props) {
       const t = props.t
       const [chats, setChats] = useState([])
@@ -355,8 +942,7 @@ window.__ModuleLoader__.load({
       const [loadingChats, setLoadingChats] = useState(false)
       const [error, setError] = useState(null)
       const [notice, setNotice] = useState(null)
-      const [job, setJob] = useState(null)
-      const [activeJobId, setActiveJobId] = useState(null)
+      const [selectedJobId, setSelectedJobId] = useState(null)
       const [uploading, setUploading] = useState(false)
       const [sources, setSources] = useState([])
       const [selectedSourceKey, setSelectedSourceKey] = useState('')
@@ -374,8 +960,13 @@ window.__ModuleLoader__.load({
       const uploadAbortRef = useRef(null)
       const flowRef = useRef({ mode: 'import', chat: null })
       const mountedRef = useRef(true)
+      const handledTerminalRef = useRef(new Set())
+      const activity = useActivityState()
+      const job = selectedJobId === null
+        ? null
+        : (activity.jobs.find((candidate) => candidate.id === selectedJobId) ?? null)
 
-      const jobActive = activeJobId !== null
+      const jobActive = isActiveJob(job)
       const busy = uploading || settingsSaving || checking || jobActive
 
       const loadChats = useCallback(async () => {
@@ -422,45 +1013,29 @@ window.__ModuleLoader__.load({
       }, [loadChats, loadSettings])
 
       useEffect(() => {
-        if (activeJobId === null) return undefined
-        let cancelled = false
-        let timer = null
-        const tick = async () => {
-          try {
-            const result = await api(`/api/tg-archive/job?id=${encodeURIComponent(activeJobId)}`)
-            if (cancelled) return
-            const current = result.job
-            setJob(current)
-            if (['done', 'failed', 'cancelled'].includes(current.status)) {
-              setActiveJobId(null)
-              if (current.status === 'done') {
-                setError(null)
-                setNotice(t('jobDone'))
-              } else if (current.status === 'failed') {
-                setError(current.error || t('genericError'))
-              }
-              void loadChats()
-              return
-            }
-            timer = setTimeout(tick, 500)
-          } catch (caught) {
-            if (cancelled) return
-            setActiveJobId(null)
-            setError(caught.message)
-          }
+        if (selectedJobId === null && activity.focusedId !== null) {
+          setSelectedJobId(activity.focusedId)
         }
-        void tick()
-        return () => {
-          cancelled = true
-          if (timer !== null) clearTimeout(timer)
+      }, [activity.focusedId, selectedJobId])
+
+      useEffect(() => {
+        if (!isTerminalJob(job)) return
+        if (handledTerminalRef.current.has(job.id)) return
+        handledTerminalRef.current.add(job.id)
+        if (job.status === 'done') {
+          setError(null)
+          setNotice(t('jobDone'))
+        } else if (job.status === 'failed') {
+          setError(job.error || t('genericError'))
         }
-      }, [activeJobId, loadChats, t])
+        void loadChats()
+      }, [job, loadChats, t])
 
       const startJob = (result) => {
         setError(null)
         setNotice(null)
-        setJob(result.job ?? null)
-        setActiveJobId(result.jobId)
+        setSelectedJobId(result.jobId)
+        activityStore.track(result.jobId, result.job ?? null)
       }
 
       const runPeek = async (file, flow) => {
@@ -568,14 +1143,14 @@ window.__ModuleLoader__.load({
       }
 
       const cancelJob = async () => {
-        if (activeJobId === null) return
+        if (job === null || !jobActive) return
         try {
           const result = await api('/api/tg-archive/job/cancel', {
             method: 'POST',
             headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ id: activeJobId }),
+            body: JSON.stringify({ id: job.id }),
           })
-          setJob(result.job)
+          activityStore.track(job.id, result.job)
         } catch (caught) {
           setError(caught.message)
         }
@@ -682,10 +1257,15 @@ window.__ModuleLoader__.load({
         }
       }
 
-      const phaseLabel = job ? (t(`phase_${job.phase}`) || job.phase) : ''
-      const progress = job && job.total > 0
-        ? Math.max(0, Math.min(100, Math.round((job.processed / job.total) * 100)))
-        : (job?.status === 'done' ? 100 : 0)
+      const phaseLabel = job ? jobPhaseText(job, t) : ''
+      const progress = job
+        ? (jobProgressPercent(job) ?? (job.status === 'done' ? 100 : null))
+        : null
+      const jobMetrics = job === null
+        ? []
+        : jobMetricParts(job, t).concat(
+          jobElapsed(job) === '' ? [] : [`${t('activityElapsed')}: ${jobElapsed(job)}`],
+        )
 
       return h(
         'section',
@@ -851,10 +1431,10 @@ window.__ModuleLoader__.load({
                 h(
                   'span',
                   { style: styles.muted },
-                  `${job.type} · ${job.status}${phaseLabel ? ` · ${phaseLabel}` : ''}`,
+                  `${jobTypeText(job, t)} · ${job.status}${phaseLabel ? ` · ${phaseLabel}` : ''}`,
                 ),
               ),
-              job.total > 0
+              progress !== null
                 ? h(
                   'div',
                   {
@@ -867,11 +1447,16 @@ window.__ModuleLoader__.load({
                   h('div', { style: { ...styles.progressInner, width: `${progress}%` } }),
                 )
                 : null,
-              h(
-                'div',
-                { style: styles.muted },
-                `${t('processed')}: ${job.processed}/${job.total} · ${t('embedded')}: ${job.embedded} · ${t('tokens')}: ${job.tokens}`,
-              ),
+              jobMetrics.length > 0
+                ? h('div', { style: styles.muted }, jobMetrics.join(' · '))
+                : null,
+              job.result?.index
+                ? h(
+                  'div',
+                  { style: styles.muted },
+                  `${t('activityIndex')}: ${indexText({ index: job.result.index }, t)}`,
+                )
+                : null,
               job.error ? h('div', { style: styles.error }, job.error) : null,
               jobActive
                 ? h(
@@ -1019,6 +1604,15 @@ window.__ModuleLoader__.load({
               inject: () => ({ t }),
             },
             Section,
+          ),
+        )
+        ctx.slots.inject('shell.bottom', () =>
+          ctx.slots.register(
+            {
+              name: 'shell.bottom',
+              inject: () => ({ t }),
+            },
+            ActivityBar,
           ),
         )
       },

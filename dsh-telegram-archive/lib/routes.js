@@ -78,6 +78,10 @@ export function createRoutes(service) {
       return jsonResponse({ ok: true, job: service.getJob(id) })
     },
 
+    async jobs() {
+      return jsonResponse({ ok: true, jobs: service.listJobs() })
+    },
+
     async cancel(request) {
       const body = await readJsonBody(request)
       if (typeof body.id !== 'string' || body.id === '') {
@@ -137,6 +141,7 @@ export function createRoutes(service) {
     { key: 'peek', path: `${PREFIX}/peek`, methods: ['POST'], requestBody: 'streaming' },
     { key: 'import', path: `${PREFIX}/import`, methods: ['POST'], requestBody: 'streaming' },
     { key: 'job', path: `${PREFIX}/job`, methods: ['GET'], requestBody: 'buffered' },
+    { key: 'jobs', path: `${PREFIX}/jobs`, methods: ['GET'], requestBody: 'buffered' },
     { key: 'cancel', path: `${PREFIX}/job/cancel`, methods: ['POST'], requestBody: 'buffered' },
     { key: 'chats', path: `${PREFIX}/chats`, methods: ['GET'], requestBody: 'buffered' },
     { key: 'reembed', path: `${PREFIX}/chats/reembed`, methods: ['POST'], requestBody: 'buffered' },

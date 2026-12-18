@@ -320,15 +320,17 @@ export class LanceStore {
    * Rebuild the vector index from vectors already present in LanceDB (no API).
    * If the table is missing, the caller must re-embed from SQLite instead.
    */
-  async rebuildIndex(chatId, { dim } = {}) {
+  async rebuildIndex(chatId, { dim, onProgress } = {}) {
     const table = await this.openTable(chatId)
     if (table === null) return { rebuilt: false, reason: 'missing-table' }
     const rows = await table.countRows()
     if (rows === 0) return { rebuilt: false, reason: 'empty', rows }
+    if (typeof onProgress === 'function') onProgress({ phase: 'index', total: rows })
     if (indexEntry(await table.listIndices(), VECTOR_INDEX_NAME) !== null) {
       await retryCommit(() => table.dropIndex(VECTOR_INDEX_NAME))
     }
     const result = await this.ensureVectorIndex(chatId, { dim })
+    if (typeof onProgress === 'function') onProgress({ phase: 'optimize', total: rows })
     // Re-open the table: the handle obtained before dropIndex/createIndex sees
     // the old version and can win a commit-conflict race with the new index.
     await this.optimize(chatId)

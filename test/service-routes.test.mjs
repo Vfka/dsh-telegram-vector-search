@@ -298,7 +298,14 @@ test('peek/import/job/chats routes work end-to-end and do not leave temp files',
     assert.equal(job.result.added, 100)
     assert.equal(job.result.embedded, job.embedded)
     assert.ok(job.tokens > 0)
+    assert.equal(job.result.index.tableExists, true)
+    assert.equal(job.result.index.rows, job.embedded)
     assert.deepEqual(tempFiles(ctx.dir), [])
+
+    const jobs = await callGet(ctx.routes, '/api/tg-archive/jobs')
+    assert.equal(jobs.status, 200)
+    assert.equal(jobs.body.jobs[0].id, imported.body.jobId)
+    assert.equal(jobs.body.jobs[0].status, 'done')
 
     const chats = await callGet(ctx.routes, '/api/tg-archive/chats')
     assert.equal(chats.body.chats.length, 1)
@@ -334,6 +341,9 @@ test('peek/import/job/chats routes work end-to-end and do not leave temp files',
     assert.equal(againJob.result.added, 0)
     assert.equal(againJob.result.skipped, 100)
     assert.equal(ctx.mock.requests.length, before)
+    const jobsAgain = await callGet(ctx.routes, '/api/tg-archive/jobs')
+    assert.equal(jobsAgain.body.jobs[0].id, again.body.jobId)
+    assert.ok(jobsAgain.body.jobs.some((candidate) => candidate.id === imported.body.jobId))
   } finally {
     await ctx.cleanup()
   }
@@ -365,12 +375,14 @@ test('reembed/rebuild/delete jobs and Lance recovery work through routes', async
     const reembedJob = await waitJob(reembed.body.jobId)
     assert.equal(reembedJob.status, 'done', reembedJob.error ?? '')
     assert.equal(reembedJob.result.embedded, 100)
+    assert.equal(reembedJob.result.index.tableExists, true)
 
     const rebuild = await callJson(ctx.routes, '/api/tg-archive/chats/rebuild-index', 'POST', { mnemonic: chat.mnemonic })
     assert.equal(rebuild.status, 200)
     const rebuildJob = await waitJob(rebuild.body.jobId)
     assert.equal(rebuildJob.status, 'done', rebuildJob.error ?? '')
     assert.equal(rebuildJob.result.rebuilt, false)
+    assert.equal(rebuildJob.result.index.tableExists, true)
 
     await ctx.service.store.dropTable(chat.id)
     const restored = await callJson(ctx.routes, '/api/tg-archive/chats/rebuild-index', 'POST', { mnemonic: chat.mnemonic })

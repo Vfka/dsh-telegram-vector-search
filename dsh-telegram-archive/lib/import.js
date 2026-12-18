@@ -237,7 +237,16 @@ async function runEmbeddingPhase(db, store, client, chat, options) {
       db.prepare(
         'UPDATE chats SET dim = ?, embedding_model = ?, chunker_version = ? WHERE id = ?',
       ).run(dim ?? 0, profile.model, currentVersion, chat.id)
-      return { embedded, tokens, requests, dim, model: profile.model, chunkerVersion: currentVersion, total: 0 }
+      return {
+        embedded,
+        tokens,
+        requests,
+        dim,
+        model: profile.model,
+        chunkerVersion: currentVersion,
+        total: 0,
+        index: await store.indexStatus(chat.id),
+      }
     }
     await store.overwriteChunks(chat.id, [], { dim })
   }
@@ -245,7 +254,16 @@ async function runEmbeddingPhase(db, store, client, chat, options) {
   if (totalMessages === 0) {
     if (dim !== null) await store.ensureVectorIndex(chat.id, { dim })
     await store.optimize(chat.id)
-    return { embedded, tokens, requests, dim, model: profile.model, chunkerVersion: currentVersion, total: 0 }
+    return {
+      embedded,
+      tokens,
+      requests,
+      dim,
+      model: profile.model,
+      chunkerVersion: currentVersion,
+      total: 0,
+      index: await store.indexStatus(chat.id),
+    }
   }
 
   const fields = 'tg_id, type, date, author, author_id, text, has_media, topic_id'
@@ -387,12 +405,15 @@ async function runEmbeddingPhase(db, store, client, chat, options) {
       'ON CONFLICT(key) DO UPDATE SET value = excluded.value',
   ).run(embedContextVersion(chunkConfig))
 
+  if (typeof onProgress === 'function') onProgress({ phase: 'index' })
   if (dim !== null) await store.ensureVectorIndex(chat.id, { dim })
+  if (typeof onProgress === 'function') onProgress({ phase: 'optimize' })
   await store.optimize(chat.id)
 
   const expected = Number(db.prepare(
     'SELECT COALESCE(SUM(chunk_count), 0) AS n FROM messages WHERE chat_id = ?',
   ).get(chat.id).n)
+  if (typeof onProgress === 'function') onProgress({ phase: 'verify' })
   const reconciliation = await store.reconcile(chat.id, {
     expectedRows: expected,
     dim,
@@ -411,6 +432,7 @@ async function runEmbeddingPhase(db, store, client, chat, options) {
     model: profile.model,
     chunkerVersion: currentVersion,
     total: totalMessages,
+    index: reconciliation.status,
   }
 }
 
@@ -459,6 +481,7 @@ export async function runImport(db, data, options = {}) {
   }
 
   const counts = { added: 0, updated: 0, skipped: 0 }
+  let indexStatus = null
   let processed = 0
   let status = 'done'
   let error = null
@@ -591,6 +614,7 @@ export async function runImport(db, data, options = {}) {
       counts.embedded = result.embedded
       counts.tokens = result.tokens
       counts.costUsd = result.costUsd
+      indexStatus = result.index ?? null
     } catch (caught) {
       error = caught
       status = options.signal?.aborted || caught?.code === 'ABORTED' ? 'cancelled' : 'failed'
@@ -612,6 +636,7 @@ export async function runImport(db, data, options = {}) {
     embedded: counts.embedded ?? 0,
     tokens: counts.tokens ?? 0,
     costUsd: counts.costUsd ?? 0,
+    index: indexStatus,
     total,
     processed,
     messageCount: stats.messageCount,
@@ -658,6 +683,7 @@ export async function rebuildChatIndex(db, chatId, options = {}) {
   const store = resolveLanceStore(options, config)
   const result = await store.rebuildIndex(chatId, {
     dim: Number(chatRow.dim) > 0 ? Number(chatRow.dim) : undefined,
+    onProgress: options.onProgress,
   })
   if (!result.rebuilt && result.reason === 'missing-table') {
     const client = resolveEmbeddingClient(options, config)
@@ -666,7 +692,7 @@ export async function rebuildChatIndex(db, chatId, options = {}) {
       return { ...reembedded, action: 'reembed', reason: 'missing-table' }
     }
   }
-  return result
+  return { ...result, index: await store.indexStatus(chatId).catch(() => null) }
 }
 
 /**

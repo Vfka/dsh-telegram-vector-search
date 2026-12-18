@@ -105,6 +105,31 @@ test('import embeds chunks and stores usage metadata', async () => {
   }
 })
 
+test('embedding reports index phases and a final index snapshot', async () => {
+  const workspace = createArchiveWorkspace()
+  try {
+    const config = workspace.config()
+    const client = createFakeEmbeddingClient({ dimensions: 16 })
+    const phases = []
+    const result = await runImport(workspace.db, topicExport, {
+      config,
+      embeddingClient: client,
+      batchSize: 20,
+      onProgress: (patch) => phases.push(patch.phase),
+    })
+    assert.equal(result.status, 'done', result.error ?? '')
+    assert.ok(phases.includes('index'))
+    assert.ok(phases.includes('optimize'))
+    assert.equal(phases.at(-1), 'verify')
+    assert.ok(phases.indexOf('index') < phases.indexOf('optimize'))
+    assert.ok(phases.indexOf('optimize') < phases.indexOf('verify'))
+    assert.equal(result.index.tableExists, true)
+    assert.equal(result.index.rows, result.embedded)
+  } finally {
+    workspace.cleanup()
+  }
+})
+
 test('idempotent reimport does not re-embed; edits add only new chunks', async () => {
   const workspace = createArchiveWorkspace()
   try {
@@ -262,6 +287,14 @@ test('reembed, rebuild and delete operate on the Lance table', async () => {
       const rebuilt = await rebuildChatIndex(workspace.db, chat.id, { config })
       assert.equal(rebuilt.reason, 'below-threshold')
       assert.equal(rebuilt.rebuilt, false)
+      assert.equal(rebuilt.index.tableExists, true)
+
+      const phases = []
+      await rebuildChatIndex(workspace.db, chat.id, {
+        config,
+        onProgress: (patch) => phases.push(patch.phase),
+      })
+      assert.deepEqual(phases, ['index', 'optimize'])
 
       const dropped = await store.dropTable(chat.id)
       assert.equal(dropped.dropped, true)

@@ -1015,11 +1015,12 @@ export class TelegramArchiveService {
     const job = this.queue.enqueue({
       type: 'rebuild',
       meta: { mnemonic: chat.mnemonic },
-      run: async () => {
+      run: async ({ progress }) => {
         const result = await rebuildChatIndex(db, chat.id, {
           config,
           embeddingClient,
           lanceStore: store,
+          onProgress: (patch) => progress(patch),
         })
         if (!result.rebuilt && result.reason === 'missing-table' && embeddingClient === null) {
           throw new AppError('api_key_missing', 'Embedding API key is required to rebuild a missing table', 400)
@@ -1043,6 +1044,11 @@ export class TelegramArchiveService {
       }),
     })
     return jobSnapshot(job)
+  }
+
+  /** Newest-first view of the in-memory job queue for the activity bar. */
+  listJobs() {
+    return this.queue.list().reverse()
   }
 
   getJob(id) {
