@@ -3,14 +3,15 @@
 DSH plugin bundle that will import Telegram Desktop JSON chat exports and search
 them by meaning and by keyword.
 
-**Current state (after Sprint 4):** the bundle installs, exposes authenticated
+**Current state (after Sprint 5):** the bundle installs, exposes authenticated
 HTTP routes for peek/import/jobs/chats/maintenance/settings and renders the
 Telegram archive settings section (import flow, progress/cancel, chat list,
 re-embed/rebuild/delete, embedding settings and API key). The library layer
 includes the SQLite archive with FTS5, OpenAI-compatible embeddings, LanceDB
-with an adaptive IVF_PQ index, and semantic/keyword/exact/hybrid search.
-Agent tools are the next stage. See `PLAN.md`, `SPRINT4.md` and `docs/DETAIL.md`
-in the workspace for details.
+with an adaptive IVF_PQ index, and semantic/keyword/exact/hybrid search. Three
+read-only agent tools expose the archive: `tg_archive_list_chats`,
+`tg_archive_search` and `tg_archive_context`. See `PLAN.md`, `SPRINT5.md` and
+`docs/DETAIL.md` in the workspace for details.
 
 ## Configuration
 

@@ -18,6 +18,7 @@ import {
 } from './import.js'
 import { JobQueue, jobSnapshot } from './jobs.js'
 import { AppError } from './errors.js'
+import { getMessageContext as readMessageContext, searchMessages } from './search.js'
 import {
   cleanupOldUploads,
   cleanupUpload,
@@ -115,9 +116,11 @@ export function materializeConfig(config, overrides = {}) {
       exactWeight: numberOr(pick(searchRaw, 'exactWeight', 1.0), 1.0),
     },
     toolDefaults: {
-      topK: numberOr(pick(toolRaw, 'topK', 20), 20),
-      before: numberOr(pick(toolRaw, 'before', 10), 10),
-      after: numberOr(pick(toolRaw, 'after', 20), 20),
+      topK: numberOr(pick(toolRaw, 'topK', 10), 10),
+      before: numberOr(pick(toolRaw, 'before', 3), 3),
+      after: numberOr(pick(toolRaw, 'after', 5), 5),
+      contextBefore: numberOr(pick(toolRaw, 'contextBefore', 10), 10),
+      contextAfter: numberOr(pick(toolRaw, 'contextAfter', 20), 20),
     },
   }
 }
@@ -190,6 +193,92 @@ function safeMessage(error, secret) {
   const message = String(error?.message ?? error)
   if (typeof secret === 'string' && secret !== '') return message.replaceAll(secret, '***')
   return message
+}
+
+const TOOL_SEARCH_MODES = new Set(['semantic', 'keyword', 'exact', 'hybrid'])
+
+function clampInt(value, fallback, min, max) {
+  const number = Number(value)
+  if (value === undefined || value === null || value === '' || !Number.isFinite(number)) {
+    return Math.min(max, Math.max(min, Math.trunc(fallback)))
+  }
+  return Math.min(max, Math.max(min, Math.trunc(number)))
+}
+
+function toUnixSeconds(value) {
+  // The archive stores Telegram's date_unixtime in seconds. Accept
+  // millisecond timestamps as a convenience for agents, but normalize to
+  // seconds before they reach SQLite/LanceDB filters.
+  return Math.abs(value) >= 1e11 ? Math.floor(value / 1000) : Math.trunc(value)
+}
+
+function parseDateArgument(value, name, endOfDay) {
+  if (value === undefined || value === null || value === '') return null
+  if (typeof value === 'number') {
+    if (!Number.isFinite(value)) {
+      throw new AppError('invalid_tool_args', `${name} must be ISO-8601 or Unix seconds`, 400)
+    }
+    return toUnixSeconds(value)
+  }
+  if (typeof value !== 'string') {
+    throw new AppError('invalid_tool_args', `${name} must be ISO-8601 or Unix seconds`, 400)
+  }
+  const text = value.trim()
+  if (text === '') return null
+  let parsedMilliseconds
+  if (/^\d+$/.test(text)) {
+    const numeric = Number(text)
+    if (!Number.isFinite(numeric)) {
+      throw new AppError('invalid_tool_args', `${name} is not a valid Unix timestamp`, 400)
+    }
+    return toUnixSeconds(numeric)
+  } else if (/^\d{4}-\d{2}-\d{2}$/.test(text)) {
+    const suffix = endOfDay ? 'T23:59:59.999Z' : 'T00:00:00.000Z'
+    parsedMilliseconds = Date.parse(`${text}${suffix}`)
+  } else {
+    parsedMilliseconds = Date.parse(text)
+  }
+  if (!Number.isFinite(parsedMilliseconds)) {
+    throw new AppError(
+      'invalid_tool_args',
+      `${name} is not a valid ISO-8601 date or Unix timestamp: ${JSON.stringify(value)}`,
+      400,
+    )
+  }
+  return Math.floor(parsedMilliseconds / 1000)
+}
+
+function mapToolSearchError(error, secret) {
+  if (error instanceof AppError) return error
+  const message = safeMessage(error, secret)
+  if (/unknown chat/i.test(message)) {
+    return new AppError('chat_not_found', message, 404)
+  }
+  if (/message \d+ not found/i.test(message)) {
+    return new AppError('message_not_found', message, 404)
+  }
+  if (/no vectors yet|no vectors/i.test(message)) {
+    return new AppError('chat_not_indexed', message, 409)
+  }
+  if (/embedding model mismatch/i.test(message)) {
+    return new AppError('embedding_model_mismatch', message, 409)
+  }
+  if (/dimension mismatch/i.test(message)) {
+    return new AppError('embedding_dimensions_mismatch', message, 409)
+  }
+  if (/table .*missing|LanceDB table .*missing/i.test(message)) {
+    return new AppError('vector_index_missing', message, 409)
+  }
+  if (/LanceDB store is not available|LanceDB unavailable|vector index/i.test(message)) {
+    return new AppError('lance_unavailable', message, 503)
+  }
+  if (/embedding client is not configured/i.test(message)) {
+    return new AppError('api_key_missing', message, 400)
+  }
+  if (/^embedding |embedQuery|embedding request|embedding response/i.test(message)) {
+    return new AppError('embedding_failed', message, 502)
+  }
+  return new AppError('search_failed', message, 500)
 }
 
 export class TelegramArchiveService {
@@ -550,6 +639,289 @@ export class TelegramArchiveService {
         `embedding check failed: ${safeMessage(error, apiKey)}`,
         502,
       )
+    }
+  }
+
+  /** A compact view of the active job, used to warn tools about a moving index. */
+  #indexingInfo() {
+    const active = this.queue.list().find(
+      (job) => job.status === 'queued' || job.status === 'running',
+    )
+    if (active === undefined) return { active: false }
+    return {
+      active: true,
+      id: active.id,
+      type: active.type,
+      status: active.status,
+      phase: active.phase,
+      processed: active.processed,
+      total: active.total,
+    }
+  }
+
+  /** Resolve a tool chat reference and provide an actionable not-found hint. */
+  #chatRowForTool(chat) {
+    if (typeof chat !== 'string' || chat.trim() === '') {
+      throw new AppError(
+        'invalid_tool_args',
+        'chat must be a non-empty mnemonic from tg_archive_list_chats',
+        400,
+      )
+    }
+    const db = this.#getDb()
+    const mnemonic = chat.trim()
+    const row = db.prepare('SELECT * FROM chats WHERE mnemonic = ?').get(mnemonic)
+    if (row !== undefined) return row
+    const available = db.prepare(
+      'SELECT mnemonic FROM chats ORDER BY last_date DESC, id DESC LIMIT 20',
+    ).all().map((item) => item.mnemonic)
+    const hint = available.length === 0
+      ? ' No chats are imported yet.'
+      : ` Available: ${available.join(', ')}.`
+    throw new AppError('chat_not_found', `chat ${JSON.stringify(mnemonic)} does not exist.${hint}`, 404)
+  }
+
+  /** Chat list plus the information an agent needs to choose a search mode. */
+  async listToolChats() {
+    const listed = await this.listChats()
+    const settings = await this.getSettings()
+    const config = this.readConfig()
+    let semanticReason = null
+    if (!config.lance.enabled) {
+      semanticReason = 'vector search is disabled (lance.enabled=false)'
+    } else if (listed.lance.state !== 'ok') {
+      semanticReason = `vector index unavailable: ${listed.lance.error ?? listed.lance.state}`
+    } else if (!settings.apiKey.configured) {
+      semanticReason = 'embedding API key is not configured'
+    }
+    const modes = ['keyword', 'exact']
+    if (semanticReason === null) modes.push('semantic', 'hybrid')
+    return {
+      chats: listed.chats.map((chat) => ({
+        mnemonic: chat.mnemonic,
+        title: chat.title,
+        type: chat.type,
+        topicId: chat.topicId,
+        messageCount: chat.messageCount,
+        firstDate: chat.firstDate,
+        lastDate: chat.lastDate,
+        embeddingModel: chat.embeddingModel,
+        dim: chat.dim,
+        index: chat.index,
+      })),
+      capabilities: {
+        modes,
+        semantic: semanticReason === null,
+        reason: semanticReason,
+        model: config.embedding.model,
+        dimensions: config.embedding.dimensions,
+      },
+      indexing: this.#indexingInfo(),
+    }
+  }
+
+  /**
+   * Verify that semantic/hybrid search can actually run for this chat.
+   * Never falls back silently: callers get a stable error code instead.
+   */
+  async #vectorSearchRuntime(chatRow, config) {
+    if (!config.lance.enabled) {
+      throw new AppError(
+        'lance_unavailable',
+        'Vector search is disabled (lance.enabled=false); use mode keyword or exact',
+        503,
+      )
+    }
+    const runtime = await this.#embeddingRuntime({ requireKey: true })
+    if (Number(chatRow.dim) <= 0 || !chatRow.embedding_model) {
+      throw new AppError(
+        'chat_not_indexed',
+        `chat ${chatRow.mnemonic} has no embeddings yet; import it with an API key or run Re-embed`,
+        409,
+      )
+    }
+    if (chatRow.embedding_model !== config.embedding.model) {
+      throw new AppError(
+        'embedding_model_mismatch',
+        `chat ${chatRow.mnemonic} uses ${chatRow.embedding_model}, settings use ${config.embedding.model}; run Re-embed`,
+        409,
+      )
+    }
+    if (Number(chatRow.dim) !== Number(config.embedding.dimensions)) {
+      throw new AppError(
+        'embedding_dimensions_mismatch',
+        `chat ${chatRow.mnemonic} has dimension ${chatRow.dim}, settings use ${config.embedding.dimensions}; run Re-embed`,
+        409,
+      )
+    }
+    const tableExists = await runtime.store.tableExists(chatRow.id)
+    if (!tableExists) {
+      throw new AppError(
+        'vector_index_missing',
+        `vector index for chat ${chatRow.mnemonic} is missing; run Rebuild index`,
+        409,
+      )
+    }
+    return runtime
+  }
+
+  /** Search one chat through the existing four-layer search implementation. */
+  async searchArchive(params = {}) {
+    const config = this.readConfig()
+    const db = this.#getDb()
+    const chatRow = this.#chatRowForTool(params.chat)
+    if (typeof params.query !== 'string' || params.query.trim() === '') {
+      throw new AppError('invalid_tool_args', 'query must be a non-empty string', 400)
+    }
+    const query = params.query.trim()
+    if (query.length > 4000) {
+      throw new AppError('invalid_tool_args', 'query is too long (maximum 4000 characters)', 400)
+    }
+
+    let mode
+    if (params.mode !== undefined && params.mode !== null) {
+      if (typeof params.mode !== 'string' || !TOOL_SEARCH_MODES.has(params.mode)) {
+        throw new AppError(
+          'invalid_tool_args',
+          'mode must be one of: semantic, keyword, exact, hybrid',
+          400,
+        )
+      }
+      mode = params.mode
+    } else {
+      mode = TOOL_SEARCH_MODES.has(config.search.mode) ? config.search.mode : 'hybrid'
+    }
+
+    const topK = clampInt(params.topK, config.toolDefaults.topK, 1, 50)
+    const before = clampInt(params.before, config.toolDefaults.before, 0, 30)
+    const after = clampInt(params.after, config.toolDefaults.after, 0, 30)
+    if (params.followReplies !== undefined && params.followReplies !== null &&
+      typeof params.followReplies !== 'boolean') {
+      throw new AppError('invalid_tool_args', 'followReplies must be a boolean', 400)
+    }
+    let author = null
+    if (params.author !== undefined && params.author !== null) {
+      if (typeof params.author !== 'string') {
+        throw new AppError('invalid_tool_args', 'author must be a string', 400)
+      }
+      author = params.author.trim() === '' ? null : params.author.trim()
+    }
+    let hasMedia = null
+    if (params.hasMedia !== undefined && params.hasMedia !== null) {
+      if (typeof params.hasMedia !== 'boolean') {
+        throw new AppError('invalid_tool_args', 'hasMedia must be a boolean', 400)
+      }
+      hasMedia = params.hasMedia
+    }
+    let topicId = null
+    if (params.topicId !== undefined && params.topicId !== null) {
+      const number = Number(params.topicId)
+      if (!Number.isFinite(number) || number < 0) {
+        throw new AppError('invalid_tool_args', 'topicId must be a non-negative number', 400)
+      }
+      topicId = Math.trunc(number)
+    }
+    const fromDate = parseDateArgument(params.fromDate, 'fromDate', false)
+    const toDate = parseDateArgument(params.toDate, 'toDate', true)
+    if (fromDate !== null && toDate !== null && fromDate > toDate) {
+      throw new AppError('invalid_tool_args', 'fromDate must not be later than toDate', 400)
+    }
+
+    let runtime = null
+    if (mode === 'semantic' || mode === 'hybrid') {
+      runtime = await this.#vectorSearchRuntime(chatRow, config)
+    }
+
+    let result
+    try {
+      result = await searchMessages({
+        db,
+        store: runtime?.store,
+        embeddingClient: runtime?.embeddingClient,
+        chat: chatRow.mnemonic,
+        query,
+        mode,
+        topK,
+        before,
+        after,
+        followReplies: params.followReplies !== false,
+        author,
+        hasMedia,
+        fromDate,
+        toDate,
+        topicId,
+        weights: {
+          semantic: config.search.semanticWeight,
+          keyword: config.search.keywordWeight,
+          exact: config.search.exactWeight,
+        },
+        rrfK: config.search.rrfK,
+      })
+    } catch (error) {
+      throw mapToolSearchError(error, runtime?.apiKey)
+    }
+
+    const hits = result.hits.map((hit) => ({
+      tgId: hit.tgId,
+      date: hit.date,
+      author: hit.author,
+      topicId: hit.topicId,
+      hasMedia: hit.hasMedia,
+      mediaType: hit.mediaType,
+      replyToMsgId: hit.replyToMsgId,
+      text: hit.text,
+      fragment: hit.fragment,
+      fragmentRange: hit.fragmentRange,
+      link: hit.link,
+      matchedBy: hit.matchedBy,
+      context: hit.context,
+      ...(hit.replies === undefined ? {} : { replies: hit.replies }),
+    }))
+    return {
+      chat: result.chat,
+      query,
+      mode: result.mode,
+      weights: result.weights,
+      hits,
+      layerCounts: result.layerCounts,
+      limits: { topK, before, after },
+      indexing: this.#indexingInfo(),
+    }
+  }
+
+  /** Read one message with neighbours and reply chains for an agent tool. */
+  async getMessageContext(params = {}) {
+    const config = this.readConfig()
+    const db = this.#getDb()
+    const chatRow = this.#chatRowForTool(params.chat)
+    const number = Number(params.msgId)
+    if (!Number.isFinite(number) || number <= 0) {
+      throw new AppError('invalid_tool_args', 'msgId must be a positive integer', 400)
+    }
+    const msgId = Math.trunc(number)
+    const before = clampInt(params.before, config.toolDefaults.contextBefore, 0, 50)
+    const after = clampInt(params.after, config.toolDefaults.contextAfter, 0, 50)
+    if (params.followReplies !== undefined && params.followReplies !== null &&
+      typeof params.followReplies !== 'boolean') {
+      throw new AppError('invalid_tool_args', 'followReplies must be a boolean', 400)
+    }
+    let result
+    try {
+      result = readMessageContext({
+        db,
+        chat: chatRow.mnemonic,
+        msgId,
+        before,
+        after,
+        followReplies: params.followReplies !== false,
+      })
+    } catch (error) {
+      throw mapToolSearchError(error)
+    }
+    return {
+      ...result,
+      limits: { before, after },
+      indexing: this.#indexingInfo(),
     }
   }
 

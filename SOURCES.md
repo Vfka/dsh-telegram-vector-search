@@ -11,6 +11,9 @@
   `saved_from`, `via_bot`, `author`, `action` (service), `contact_*`, `location_information`, `poll`.
 - Ограничение: публичные группы/каналы экспортируются только с сообщениями пользователя-экспортёра.
 - Частичная выгрузка: экспорт «From: дата» даёт только диапазон — используется для обновлений.
+- `date_unixtime` — Unix-**секунды**. В `messages.date` они и хранятся; UI умножает на 1000
+  при форматировании, инструменты — при выводе ISO-8601. Фильтры `fromDate`/`toDate`
+  нормализуются в секунды (миллисекундные значения распознаются по величине).
 
 ## LanceDB
 
@@ -72,8 +75,12 @@
   `GET`/`HEAD`/`POST` (нет `DELETE`/`PUT`), `requestBody` — `buffered` или `streaming`.
 - В процессе `dsh web` `DSH_PROFILE_DIR` может отсутствовать; профиль доступен как
   `ctx.profileContext.dir` (использовать его для `resolveDbPath`/`resolveTempDir`/`resolveLanceDir`).
-- Инструменты: `ctx.tools.register(defineTool({...}))`, `defineTool` из `@deepseek-ai/dsh-tools`
-  (peer-зависимость из хоста, версия 0.3.0-rc.1).
+- Инструменты: `ctx.tools.register(tool)` принимает и готовый `ToolDefinition` (поля `name`,
+  `description`, `parameters` JSON Schema, `output.schema`, `output.render`); плагин
+  регистрирует raw-определения без зависимости от `@deepseek-ai/dsh-tools`. `inject` включает
+  `tools` (а также `connection` и `credentials`).
+- `ToolRegistry.register()` проверяет `output.render` и `output.schema`; ошибка инструмента
+  превращается в `Error: <message>` (код в сообщении нужно дублировать самим).
 - Конфиг плагина: `export const Config` (zod) + `ctx.configEditor`/`configEditor.edit`;
   поля `.volatile()` меняются без перезапуска плагина и читаются как `config.field.get()`.
   Секреты — `ctx.credentials.modifyRecord(key, mutate)` с `credentialKey(owner,id)` и record

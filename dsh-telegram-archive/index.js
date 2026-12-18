@@ -11,10 +11,11 @@ import z from '@deepseek-ai/schemastery'
 import { DEFAULT_QUERY_INSTRUCTION } from './lib/embed.js'
 import { createRoutes } from './lib/routes.js'
 import { TelegramArchiveService } from './lib/service.js'
+import { createArchiveTools } from './lib/tools.js'
 
 /** Cordis function-plugin name. */
 export const name = 'telegram-chat-archive'
-export const inject = ['connection']
+export const inject = ['connection', 'credentials', 'tools']
 
 /**
  * Configuration accepted by the bundle row. Defaults match PLAN.md; empty
@@ -66,9 +67,11 @@ export const Config = z.object({
     exactWeight: z.number().default(1.0),
   }).default({}),
   toolDefaults: z.object({
-    topK: z.number().default(20),
-    before: z.number().default(10),
-    after: z.number().default(20),
+    topK: z.number().default(10),
+    before: z.number().default(3),
+    after: z.number().default(5),
+    contextBefore: z.number().default(10),
+    contextAfter: z.number().default(20),
   }).default({}),
 })
 
@@ -85,6 +88,9 @@ export function apply(ctx, config) {
       () => ctx.connection.fetch.register(route),
       `telegram-chat-archive: ${route.path}`,
     )
+  }
+  for (const tool of createArchiveTools(service)) {
+    ctx.tools.register(tool)
   }
   ctx.effect(
     () => () => service.dispose(),

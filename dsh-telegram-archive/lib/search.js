@@ -584,3 +584,60 @@ export async function searchMessages(params) {
     ),
   }
 }
+
+/**
+ * Read one message together with its neighbours and reply chains.
+ *
+ * The target message is returned separately from the `before`/`after`
+ * windows, so a caller never has to search the window for it.
+ *
+ * @param {{
+ *   db: import('node:sqlite').DatabaseSync,
+ *   chat: object|string|number,
+ *   msgId: number,
+ *   before?: number,
+ *   after?: number,
+ *   followReplies?: boolean,
+ *   maxParents?: number,
+ *   maxChildren?: number,
+ *   maxDepth?: number,
+ * }} params
+ */
+export function getMessageContext(params) {
+  const { db, chat: chatRef, msgId } = params ?? {}
+  if (db === undefined) throw new TypeError('getMessageContext: db is required')
+  const chat = resolveChat(db, chatRef)
+  const id = Number(msgId)
+  if (!Number.isFinite(id)) throw new TypeError('getMessageContext: msgId must be a number')
+  const row = selectMessage(db, chat.id, Math.trunc(id))
+  if (row === undefined) {
+    throw new Error(`message ${Math.trunc(id)} not found in chat ${chat.mnemonic}`)
+  }
+  const before = Math.max(0, Math.trunc(params.before ?? 10))
+  const after = Math.max(0, Math.trunc(params.after ?? 20))
+  const target = {
+    ...contextMessage(row, chat),
+    type: row.type ?? 'message',
+    hasMedia: row.has_media === 1,
+    mediaType: row.media_type ?? null,
+    replyToMsgId: row.reply_to_msg_id === null ? null : Number(row.reply_to_msg_id),
+  }
+  const result = {
+    chat: {
+      id: Number(chat.id),
+      mnemonic: chat.mnemonic,
+      tgId: chat.tg_id === null ? null : Number(chat.tg_id),
+      title: chat.title,
+    },
+    message: target,
+    context: contextWindow(db, chat, row, before, after),
+  }
+  if (params.followReplies !== false) {
+    result.replies = replyChains(db, chat, row, {
+      maxParents: params.maxParents ?? 10,
+      maxChildren: params.maxChildren ?? 20,
+      maxDepth: params.maxDepth ?? 2,
+    })
+  }
+  return result
+}

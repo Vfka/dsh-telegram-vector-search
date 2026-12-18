@@ -1,7 +1,7 @@
 # План: плагин DSH «Telegram Chat Archive» (SQLite + LanceDB) + локальный рендерер mermaid
 
-> Версия плана от 2026-12-17, согласована в чате (план-режим). Этапы 1–5 выполнены
-> (Sprint 1–4, 2026-12-18); текущий статус и приёмка — в SPRINT1.md — SPRINT4.md.
+> Версия плана от 2026-12-17, согласована в чате (план-режим). Этапы 1–6 выполнены
+> (Sprint 1–5, 2026-12-18); текущий статус и приёмка — в SPRINT1.md — SPRINT5.md.
 > Правки от 2026-12-18 (по итогам исследования LanceDB): адаптивный векторный индекс,
 > `optimize()` вместо пересборки на Finalize, `refineFactor` вместо ручного re-rank,
 > текст чанка без дублирования в LanceDB, контекстный префикс `embed_text`, golden-оценка
@@ -178,7 +178,7 @@ dsh-telegram-archive/
   lib/lance.js          # LanceDB: загрузка модуля, таблицы, адаптивный IVF_PQ, optimize, nearestTo+refineFactor, rebuild, reconciliation, drop; статус/ошибки
   lib/search.js         # semantic (exact/ANN), RRF-гибрид с FTS5, агрегация, окна, reply-цепочки
   lib/routes.js         # HTTP-роуты (ctx.connection.fetch.register)
-  lib/tools.js          # defineTool: tg_archive_list_chats / _search / _context
+  lib/tools.js          # raw ToolDefinition: tg_archive_list_chats / _search / _context
   client.js             # UI: секция настроек (React, ctx.slots, ctx.locale)
   locale/en.json, locale/ru.json, icon.svg, docs/DETAIL.md
 ```
@@ -186,8 +186,9 @@ dsh-telegram-archive/
 - Хост: `export function apply(ctx, config)` + `export const Config`; всё через `ctx.effect`;
   LanceDB-соединение открывается лениво, закрывается в disposer; ошибка загрузки фиксируется
   в статусе, не роняет плагин.
-- `peerDependencies: { "@deepseek-ai/dsh-tools": "0.3.0-rc.1" }` (из хоста; запасной вариант —
-  ручной `ToolDefinition`).
+- Инструменты регистрируются готовыми `ToolDefinition` через `ctx.tools.register` без
+  зависимости от `@deepseek-ai/dsh-tools`: `parameters`/`output.schema` — обычные JSON
+  Schema, `output.render` возвращает текст; аргументы валидирует сервис.
 - Клиент: `window.__ModuleLoader__.load(...)`, React из модульной таблицы браузера.
 - Иконка — оригинальный SVG; `meta.title`/`meta.description` в `locale/en.json` + `ru.json`;
   `docs/DETAIL.md`.
@@ -289,7 +290,8 @@ OpenAI. Обоснование выбора и расчёт бюджета — �
 
 ### Инструменты агента
 
-- `tg_archive_list_chats()` → мнемоники + названия + статистика + lastDate (+ статус векторов).
+- `tg_archive_list_chats()` → мнемоники + названия + статистика + lastDate, модель/dim,
+  состояние векторного индекса, доступные режимы и причина недоступности semantic.
 - **Ссылки на сообщения.** Каждый хит поиска и контекстное сообщение сопровождаются
   кликабельной ссылкой на Telegram: для топика — `https://t.me/c/<chat.tg_id>/<topic_id>/<tg_id>`,
   без топика — `https://t.me/c/<chat.tg_id>/<tg_id>`. Ссылки `t.me/c/...` открывают сообщение
@@ -297,8 +299,8 @@ OpenAI. Обоснование выбора и расчёт бюджета — �
   публичная форма `https://t.me/<username>/...`; в приложенных экспортах `username` нет,
   поэтому `t.me/c/...` — основной вариант. Агент выводит ссылку рядом с каждым сообщением.
   В БД для этого хранятся `chats.tg_id` и `messages.topic_id`.
-- `tg_archive_search({chat, query, mode='semantic'|'keyword'|'exact'|'hybrid', topK=20, before=10, after=20,
-  followReplies=true, author?, hasMedia?, fromDate?, toDate?})` — семантика: эмбеддинг запроса →
+- `tg_archive_search({chat, query, mode='semantic'|'keyword'|'exact'|'hybrid', topK=10, before=3, after=5,
+  followReplies=true, author?, hasMedia?, fromDate?, toDate?, topicId?})` — семантика: эмбеддинг запроса →
   LanceDB `nearestTo` (oversample, при наличии индекса — ANN, иначе exact) + `refineFactor`
   (пересчёт `_distance` по полным векторам; `vector` не выбирается) → агрегация чанков до
   сообщений → topK;
@@ -308,10 +310,21 @@ OpenAI. Обоснование выбора и расчёт бюджета — �
   сложение «сырых» `_distance` и BM25; при ошибке Lance
   semantic/hybrid возвращают **явную ошибку**; для каждого хита — **совпавший фрагмент чанка**,
   восстановленный из SQLite по `start_char`/`end_char` (или найденный в keyword/exact),
-  поле `matchedBy`/`layers` со вкладом слоёв, соседи ±before/±after по дате,
+  поле `matchedBy` со вкладом слоёв, соседи ±before/±after по дате,
   reply-цепочки (родители до корня, дети-ответы, ограниченная глубина); компактный вывод с
   пометками truncation.
-- `tg_archive_context({chat, msgId, before, after})` — контекст вокруг сообщения.
+- `tg_archive_context({chat, msgId, before=10, after=20, followReplies=true})` — контекст вокруг сообщения.
+- **Компактный вывод.** Каноническое значение каждого инструмента — `{text}`; модель видит
+  Markdown, а не сырой JSON. Поиск показывает совпавший фрагмент, а не полный текст; полный
+  текст доступен через `tg_archive_context`. Лимит общего вывода ~24 000 символов, лишние
+  хиты помечаются как omitted. Сырые `layers`, векторы и ключ не выводятся.
+- **Ошибки.** `invalid_tool_args`, `chat_not_found`, `message_not_found`, `api_key_missing`,
+  `lance_unavailable`, `chat_not_indexed`, `embedding_model_mismatch`,
+  `embedding_dimensions_mismatch`, `vector_index_missing`, `embedding_failed`, `search_failed`.
+  В тексте ошибки инструмента код дублируется префиксом (`api_key_missing: ...`).
+- Если в очереди активный job, поиск и список предупреждают, что индекс обновляется.
+- Даты внутри архива хранятся в Unix-секундах (`date_unixtime`); инструменты принимают
+  ISO-8601/Unix-секунды и выводят ISO-8601 UTC.
 - Инструменты только читают; импорт/удаление/ремонт — только UI (user-only).
 
 ### Config-схема
@@ -322,7 +335,7 @@ OpenAI. Обоснование выбора и расчёт бюджета — �
 `import {maxFileBytes, batchSize}`,
 `chunk {maxChars=600, windowChars=500, overlapRatio=0.15, context='none'}`,
 `search {mode='hybrid', rrfK=60, semanticWeight=1.0, keywordWeight=0.8, exactWeight=1.0}`,
-`toolDefaults {topK, before, after}`.
+`toolDefaults {topK=10, before=3, after=5, contextBefore=10, contextAfter=20}`.
 Ключ — в credentials. `numPartitions`/`numSubVectors` по умолчанию не задаются (LanceDB выберет
 сама); хардкодить `256/96` нельзя — значения зависят от датасета. `refineFactor` — это
 множитель к `limit` (кандидатов = `limit × refineFactor`), а не число кандидатов; `limit`
@@ -374,7 +387,8 @@ OpenAI. Обоснование выбора и расчёт бюджета — �
    адаптивный IVF_PQ (`indexMinRows`), `optimize()` после записи, nearestTo+`refineFactor`,
    rebuild, reconciliation с `indexStats`, drop.
 5. **Сделано (Sprint 4).** HTTP-роуты + UI-секция (включая баннер ошибки и «Пересобрать индекс»).
-6. Инструменты агента.
+6. **Сделано (Sprint 5).** Инструменты агента: `tg_archive_list_chats`, `tg_archive_search`,
+   `tg_archive_context`; компактный вывод, ошибки, тесты, живая проверка.
 7. Приёмка + оценка: фикстура `result.json` (~100 сообщений: кириллица, reply-цепочки, медиа, правки,
    service, одно длинное многотемное сообщение) → импорт → статистика/lastDate/индексы; длинное
    сообщение поделилось на чанки, запрос по «середине» находит его по фрагменту; повторный импорт →

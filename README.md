@@ -3,14 +3,16 @@
 Проект плагина DSH: импорт JSON-выгрузок Telegram-чатов, раскладка в локальную БД
 с полнотекстовым и семантическим поиском, инструменты для агента.
 
-**Статус:** Sprint 1–4 выполнены (этапы 1–5 плана). В `dsh-telegram-archive/lib/`
+**Статус:** Sprint 1–5 выполнены (этапы 1–6 плана). В `dsh-telegram-archive/lib/`
 готовы SQLite-слой schema v2, парсер, чанкинг, ссылки на сообщения, job импорта,
 клиент эмбеддингов, слой LanceDB с адаптивным индексом и все слои поиска
 (semantic/keyword/exact/hybrid). Golden-оценка проведена на реальной
 `qwen/qwen3-embedding-8b`: hybrid даёт лучший recall@20 (0.835 против 0.759 у
-keyword и 0.748 у semantic). Sprint 4 (HTTP-роуты и UI-секция) выполнен
-([SPRINT4.md](SPRINT4.md)). Приёмка выполненных этапов — в [SPRINT1.md](SPRINT1.md),
-[SPRINT2.md](SPRINT2.md), [SPRINT3.md](SPRINT3.md), [SPRINT4.md](SPRINT4.md).
+keyword и 0.748 у semantic). Sprint 4 (HTTP-роуты и UI-секция) и Sprint 5
+(инструменты агента) выполнены ([SPRINT4.md](SPRINT4.md), [SPRINT5.md](SPRINT5.md)).
+Приёмка выполненных этапов — в [SPRINT1.md](SPRINT1.md),
+[SPRINT2.md](SPRINT2.md), [SPRINT3.md](SPRINT3.md), [SPRINT4.md](SPRINT4.md),
+[SPRINT5.md](SPRINT5.md).
 
 ## Документы
 
@@ -19,6 +21,7 @@ keyword и 0.748 у semantic). Sprint 4 (HTTP-роуты и UI-секция) в�
 - [SPRINT2.md](SPRINT2.md) — задачи и результат второго спринта: SQLite-слой, парсер, чанкинг, импорт без эмбеддингов.
 - [SPRINT3.md](SPRINT3.md) — третий спринт: эмбеддинги, LanceDB, поиск (semantic/keyword/exact/hybrid) и golden-оценка; результат приёмки.
 - [SPRINT4.md](SPRINT4.md) — четвёртый спринт: Host-сервис и job-очередь, HTTP-роуты DSH, загрузка файла, секция настроек UI, настройки эмбеддингов и Lance-баннер; результат приёмки.
+- [SPRINT5.md](SPRINT5.md) — пятый спринт: инструменты агента `tg_archive_list_chats`, `tg_archive_search`, `tg_archive_context`, компактный вывод, ошибки и проверка.
 - [docs/eval-sprint3.md](docs/eval-sprint3.md) — golden-оценка поиска на Qwen3-Embedding-8B: recall@20/MRR@20, точность по типам запросов, exact vs ANN, варианты контекста, стоимость.
 - [SOURCES.md](SOURCES.md) — источники и проверенные факты (схема JSON Telegram, LanceDB API, npm-упаковка, DSH API).
 - [docs/lancedb-embedding-research.md](docs/lancedb-embedding-research.md) — рекомендации по LanceDB и эмбеддингам (исследование 2026-12-18) и что из них поменять в плане.
@@ -52,7 +55,8 @@ keyword и 0.748 у semantic). Sprint 4 (HTTP-роуты и UI-секция) в�
 открыть её в сайдбаре и продолжить. Для повторного посева есть
 `scripts/seed_session.py` (owner-RPC: `session/create` + `session/prompt`).
 
-Sprint 4 завершён. Следующий шаг — этап 6 плана: инструменты агента
-`tg_archive_list_chats`, `tg_archive_search`, `tg_archive_context` поверх уже
-готового Host-сервиса. Список этапов — в PLAN.md, приёмка последнего спринта —
-в SPRINT4.md.
+Sprint 1–5 завершены. Агент может искать по архиву через инструменты
+`tg_archive_list_chats`, `tg_archive_search`, `tg_archive_context`; запись
+(импорт/удаление/переэмбеддинг) остаётся в UI. Следующие возможные шаги —
+агентский скилл со стратегией поиска, потоковый парсер и cross-chat поиск.
+Список этапов — в PLAN.md, приёмка последнего спринта — в SPRINT5.md.
